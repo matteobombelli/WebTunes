@@ -17,6 +17,8 @@ Production target: https://webtunes.matteob.dev
 
 ## Local development
 
+Requires Node.js 22 or newer.
+
 ```bash
 docker compose up -d        # Postgres :5432 + MinIO :9000 (console :9001)
 cp .env.example .env.local  # then set AUTH_SECRET (openssl rand -base64 32)
