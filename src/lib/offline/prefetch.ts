@@ -13,7 +13,7 @@ import { log } from "@/lib/log";
 import { hasAudio } from "@/lib/offline/audio-cache";
 
 // Must match PREFETCH_CACHE in public/sw.js.
-const PREFETCH_CACHE = "wt-prefetch";
+export const PREFETCH_CACHE = "wt-prefetch";
 
 /** How many upcoming tracks to keep warmed (bounds the wt-prefetch cache to N+1). */
 export const PREFETCH_AHEAD = 3;

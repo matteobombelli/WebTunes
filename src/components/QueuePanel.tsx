@@ -505,6 +505,9 @@ export default memo(function QueuePanel({
   // which lives on the grips inside the scrollable list below.
   const swipe = {
     onTouchStart: (e: React.TouchEvent) => {
+      // React bubbles touches out of portals; ignore ones that start in the
+      // current track's menu or its dialogs rather than on the header itself.
+      if (!e.currentTarget.contains(e.target as Node)) return;
       startYRef.current = e.touches[0].clientY;
       setDragging(true);
     },

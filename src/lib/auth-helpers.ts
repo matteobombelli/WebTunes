@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
+import { DEMO_READ_ONLY_MESSAGE, isDemoAccount } from "@/lib/demo-accounts";
 
 type SessionUser = { id: string; email: string; name: string | null };
 
@@ -30,4 +31,14 @@ export async function requirePageUser(): Promise<SessionUser> {
 
 export function unauthorized() {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+}
+
+/**
+ * The 403 every demo-guarded route returns, or null when the user may proceed.
+ * Demo credentials are public, so uploads, imports and account deletion are
+ * refused server-side (see lib/demo-accounts.ts).
+ */
+export function demoReadOnly(user: SessionUser) {
+  if (!isDemoAccount(user.email)) return null;
+  return NextResponse.json({ error: DEMO_READ_ONLY_MESSAGE }, { status: 403 });
 }

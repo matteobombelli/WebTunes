@@ -165,7 +165,7 @@ function SettingsTab({
         </div>
       </div>
 
-      <label className="flex flex-col gap-1 text-xs text-fg-muted">
+      <div className="flex flex-col gap-1 text-xs text-fg-muted">
         Version preference (Spotify/Apple)
         <SegmentedControl
           options={[
@@ -176,7 +176,7 @@ function SettingsTab({
           value={options.versionPref}
           onChange={(versionPref: ImportVersionPref) => onChange({ versionPref })}
         />
-      </label>
+      </div>
     </div>
   );
 }

@@ -39,10 +39,10 @@ export function proxy(req: NextRequest) {
     }
     return NextResponse.redirect(url);
   }
-  // The reverse ("cookie present + auth page → /library") is intentionally NOT
+  // The reverse ("cookie present + auth page → /discover") is intentionally NOT
   // done here: cookie presence doesn't mean the session is valid, so a stale
   // cookie (e.g. after a password reset wipes every sessions row) would bounce
-  // /login → /library while the server bounced /library → /login - an infinite
+  // /login → /discover while the server bounced /discover → /login - an infinite
   // loop. The (auth) layout makes that redirect instead, validated against the
   // database via auth().
   return NextResponse.next();

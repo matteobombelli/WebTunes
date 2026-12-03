@@ -319,8 +319,9 @@ export default function FriendsPanel({
                 </div>
                 <button
                   onClick={() => unfriend(f)}
+                  aria-label={`Unfriend ${f.name}`}
                   title="Unfriend"
-                  className="relative z-10 text-fg-subtle hover:text-red-400"
+                  className="relative z-10 -m-2 p-2 text-fg-subtle hover:text-red-400"
                 >
                   <XIcon size={14} />
                 </button>

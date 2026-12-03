@@ -1178,9 +1178,11 @@ export default function PlayerBar({
         </button>
       </div>
 
-      {/* Desktop (md and up): the original single row, unchanged. */}
+      {/* Desktop (md and up): the original single row, unchanged. Below about
+          1020px the track info and volume give way so the seek bar keeps a
+          usable width instead of collapsing and overflowing the page. */}
       <div className="hidden items-center gap-3 py-3 pl-4 pr-6 md:flex">
-        <div className="flex w-56 shrink-0 items-center gap-2">
+        <div className="flex w-56 min-w-32 items-center gap-2">
           {art("h-11 w-11", 20)}
           <div className="min-w-0 flex-1">{trackInfo}</div>
         </div>
@@ -1243,11 +1245,11 @@ export default function PlayerBar({
         </div>
 
         <PlayerProgress
-          className="flex min-w-0 flex-1"
+          className="flex min-w-40 flex-1"
           serverDuration={serverDuration}
         />
 
-        <div className="flex w-64 shrink-0 items-center gap-2">
+        <div className="flex w-64 min-w-24 items-center gap-2">
           <span title="Volume" className="flex shrink-0">
             <VolumeIcon size={16} className="text-fg-muted" />
           </span>

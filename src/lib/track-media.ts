@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { tracks } from "@/db/schema";
-import { requireUser } from "@/lib/auth-helpers";
+import { requireUser, unauthorized } from "@/lib/auth-helpers";
 import { canAccessTrack } from "@/lib/friends";
+import { getPresignedGetUrl, PRESIGN_REUSE_SEC } from "@/lib/s3";
 import { isUuid } from "@/lib/validate";
 
 type MediaKind = "audio" | "art";
@@ -53,11 +54,24 @@ export async function resolveTrackMedia(
 }
 
 export function trackMediaError(error: MediaError) {
-  if (error === "unauthorized") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (error === "unauthorized") return unauthorized();
   if (error === "forbidden") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   return NextResponse.json({ error: "Track not found" }, { status: 404 });
+}
+
+/**
+ * 302 to a presigned URL for a stored object: the app never proxies media. The
+ * redirect is cached for the presign reuse window, so a repeat request skips
+ * both the app hop and a re-signed URL. `private` keeps it out of shared
+ * caches; the stable route URL is shared by every account in a browser
+ * profile, so an account switch can reuse an already-fetched redirect for at
+ * most that window.
+ */
+export async function presignedRedirect(key: string) {
+  const { url } = await getPresignedGetUrl(key);
+  const res = NextResponse.redirect(url, 302);
+  res.headers.set("Cache-Control", `private, max-age=${PRESIGN_REUSE_SEC}`);
+  return res;
 }

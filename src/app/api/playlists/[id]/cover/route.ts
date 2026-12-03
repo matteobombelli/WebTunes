@@ -2,19 +2,15 @@ import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { playlists } from "@/db/schema";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { imageKindFromUpload, validateImageUpload } from "@/lib/image-upload";
 import {
   getAccessiblePlaylist,
   getEditablePlaylist,
   toPlaylistDTO,
 } from "@/lib/playlists";
-import {
-  deleteObject,
-  getPresignedGetUrl,
-  PRESIGN_REUSE_SEC,
-  uploadObject,
-} from "@/lib/s3";
+import { deleteObject, uploadObject } from "@/lib/s3";
+import { presignedRedirect } from "@/lib/track-media";
 import { getDisplayName } from "@/lib/users";
 
 // Stable per-playlist cover URL (mirrors the track /art route): the client keys
@@ -35,14 +31,7 @@ export async function GET(
     return NextResponse.json({ error: "Playlist not found" }, { status: 404 });
   }
 
-  const { url } = await getPresignedGetUrl(playlist.coverS3Key);
-  const res = NextResponse.redirect(url, 302);
-  // Cached for the presign reuse window so repeat renders skip both the app
-  // hop and the R2 hop. `private` keeps the redirect out of shared caches; the
-  // stable path is shared across account switches in a browser profile, so a
-  // switch can surface already-fetched cover art for at most that window.
-  res.headers.set("Cache-Control", `private, max-age=${PRESIGN_REUSE_SEC}`);
-  return res;
+  return presignedRedirect(playlist.coverS3Key);
 }
 
 export async function POST(
@@ -51,6 +40,8 @@ export async function POST(
 ) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   const playlist = await getEditablePlaylist(id, user.id);

@@ -4,9 +4,12 @@ import { mkdtemp, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { withFfmpeg } from "@/lib/ffmpeg-gate";
-import { imageKindFromBytes } from "@/lib/image-upload";
 import { log } from "@/lib/log";
-import { findCoverArt, type CoverArt } from "@/lib/metadata-lookup";
+import {
+  downloadImage,
+  findCoverArt,
+  type CoverArt,
+} from "@/lib/metadata-lookup";
 
 // Acoustic-fingerprint recognition (AcoustID / Chromaprint) for the background
 // recognition worker (lib/recognize-queue.ts). Used to fill MISSING
@@ -21,15 +24,14 @@ import { findCoverArt, type CoverArt } from "@/lib/metadata-lookup";
 // SECURITY: cover art comes from untrusted remote hosts (Cover Art Archive /
 // iTunes), so the stored image kind is sniffed from the bytes
 // (imageKindFromBytes), never the URL/Content-Type - the offline SW replays a
-// stored Content-Type from a same-origin cache (stored XSS). Same model as
-// lib/metadata-lookup.ts.
+// stored Content-Type from a same-origin cache (stored XSS). Both sources go
+// through lib/metadata-lookup.ts's downloadImage, which enforces it.
 
 const ACOUSTID_ENDPOINT = "https://api.acoustid.org/v2/lookup";
 const CAA_ENDPOINT = "https://coverartarchive.org";
 const USER_AGENT = "WebTunes/0.1 (personal project)";
 const FPCALC_TIMEOUT_MS = 30_000;
 const HTTP_TIMEOUT_MS = 8000;
-const MAX_ART_BYTES = 5 * 1024 * 1024; // mirror metadata-lookup.ts
 // AcoustID score is 0..1 (the fraction of the fingerprint that matched). Below
 // this the match is too weak to trust as ground-truth artist/album metadata.
 const MIN_SCORE = 0.5;
@@ -252,19 +254,8 @@ export async function resolveArt(q: {
 }
 
 async function coverArtArchive(mbid: string): Promise<CoverArt | null> {
-  try {
-    await politeWait();
-    // `front-500` 307-redirects to the image on archive.org; fetch follows it.
-    const res = await fetch(`${CAA_ENDPOINT}/release-group/${mbid}/front-500`, {
-      headers: { "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
-    });
-    if (!res.ok) return null; // 404 when the release group has no front cover
-    const body = Buffer.from(await res.arrayBuffer());
-    if (body.length === 0 || body.length > MAX_ART_BYTES) return null;
-    const kind = imageKindFromBytes(body); // never trust the remote type
-    return kind ? { body, kind } : null;
-  } catch {
-    return null; // a miss is normal
-  }
+  await politeWait();
+  // `front-500` 307-redirects to the image on archive.org; fetch follows it.
+  // A miss is normal: a release group with no front cover answers 404.
+  return downloadImage(`${CAA_ENDPOINT}/release-group/${mbid}/front-500`);
 }
