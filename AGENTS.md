@@ -108,8 +108,8 @@ Keep routes thin: authenticate, validate, call shared logic, map the response.
 - Player sessions persist queue/index/position to `wt-player-session` on hide/pagehide and rehydrate paused after an iOS discard. Restoring paused is required by autoplay and battery constraints.
 - MediaSession `seekto` is supported. Keep `seekbackward` / `seekforward` unset so iOS displays previous/next track controls.
 - On-device audio diagnostics are opt-in via `localStorage.setItem("wt-audio-debug", "1")`; logs persist under `wt-audio-log`.
-- Offline audio is served from `wt-audio` with Range-aware 206 responses. Downloads persist until manually deleted; downloaded playlists sync on online app load.
-- `/downloads` is the offline entry point: its client UI lives in `downloads/layout.tsx` above an empty `loading.tsx` so the tab paints from Next's partial prefetch, and the SW serves it cache-first (redirecting other uncached navigations there after a 1 s grace).
+- Offline audio is served from `wt-audio` with Range-aware 206 responses. `ServiceWorkerRegistrar` requests persistent storage so the browser does not evict it or the downloads shell. Downloads persist until manually deleted; downloaded playlists sync on online app load.
+- `/downloads` is the offline entry point: its client UI lives in `downloads/layout.tsx` above an empty `loading.tsx` so the tab paints from Next's partial prefetch, and the SW serves it cache-first. It is the only cached page: other navigations are network-only and redirect there when the network misses a 1 s grace, and the root layout's splash watchdog does the same when an app page's stream stalls behind the splash. A Downloads tab tap whose soft navigation hasn't landed in 2 s hard-navigates to the cached copy (`fallBackToCachedDownloads`).
 - `PlayerQueueWarmers` preloads nearby art and, on touch devices (`pointer: coarse`) only, the next three tracks once the current track actually starts playing (2.5 s fallback), so warming never competes with the tapped track's first bytes. The iOS silence loop keeps background auto-advance/refill alive beyond that window.
 
 ## Operational constraints

@@ -13,6 +13,7 @@ import {
   SettingsIcon,
 } from "@/components/icons";
 import { NotificationDot } from "@/components/ui/NotificationDot";
+import { fallBackToCachedDownloads } from "@/lib/offline/downloads-nav";
 
 const NAV = [
   { href: "/discover", label: "Discover", Icon: CompassIcon },
@@ -37,6 +38,9 @@ export function MobileNav({
             key={href}
             href={href}
             prefetch
+            onClick={
+              href === "/downloads" ? fallBackToCachedDownloads : undefined
+            }
             aria-label={label}
             data-tour={`nav-${href.slice(1)}`}
             className={`relative flex flex-1 items-center justify-center py-3 ${
