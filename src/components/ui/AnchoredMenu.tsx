@@ -136,11 +136,21 @@ export function useAnchoredMenu({
       }
       close();
     };
+    // Escape dismisses the menu and hands focus back to its trigger. Stopped
+    // here so a dialog underneath (it listens on window) stays open.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      close();
+      triggerRef.current?.focus();
+    };
     document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
     window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     window.addEventListener("resize", close, { passive: true });
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", close);
     };

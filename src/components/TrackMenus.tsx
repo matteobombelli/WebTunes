@@ -426,7 +426,7 @@ export function TrackActionsMenu({
         } ${
           open || alwaysVisible
             ? ""
-            : "md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100"
+            : "md:[@media(hover:hover)]:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100"
         }`}
       >
         <EllipsisIcon size={20} />

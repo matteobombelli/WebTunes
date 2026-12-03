@@ -364,7 +364,7 @@ function AddTracksBody({
             type="button"
             onClick={loadMore}
             disabled={loadingMore}
-            className="w-full px-3 py-3 text-sm font-semibold text-accent hover:bg-surface-2/40 disabled:opacity-50"
+            className="w-full px-3 py-3 text-sm font-semibold text-accent-bright hover:bg-surface-2/40 disabled:opacity-50"
           >
             {loadingMore ? "Loading more…" : "Load more songs"}
           </button>

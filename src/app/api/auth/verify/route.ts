@@ -1,9 +1,9 @@
-import { createHash } from "crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { emailVerificationTokens, users } from "@/db/schema";
+import { sha256Hex } from "@/lib/oauth/crypto";
 
 const schema = z.object({ token: z.string().min(1) });
 
@@ -16,9 +16,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid token" }, { status: 400 });
   }
 
-  const tokenHash = createHash("sha256")
-    .update(parsed.data.token)
-    .digest("hex");
+  const tokenHash = sha256Hex(parsed.data.token);
   // Burning the token is also the validity check - atomic, so two concurrent
   // posts of the same token can't both pass the usedAt guard.
   const consumed = await db.transaction(async (tx) => {

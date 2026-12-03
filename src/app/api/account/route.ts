@@ -3,12 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { playlists, playlistTracks, tracks, users } from "@/db/schema";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
-import {
-  DEMO_READ_ONLY_MESSAGE,
-  isDemoAccount,
-} from "@/lib/demo-accounts";
-import { deleteObject } from "@/lib/s3";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
+import { deleteObjectsBestEffort } from "@/lib/s3";
 import { nameSchema, updateDisplayName } from "@/lib/users";
 
 const schema = z.object({ email: z.string() });
@@ -48,12 +44,8 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const user = await requireUser();
   if (!user) return unauthorized();
-  if (isDemoAccount(user.email)) {
-    return NextResponse.json(
-      { error: DEMO_READ_ONLY_MESSAGE },
-      { status: 403 }
-    );
-  }
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (
@@ -97,13 +89,8 @@ export async function DELETE(req: NextRequest) {
     ...ownedTracks.flatMap((t) => [t.s3Key, t.artS3Key, t.artThumbS3Key]),
     ...ownedPlaylists.map((p) => p.coverS3Key),
   ].filter((k): k is string => k !== null);
-  for (const key of s3Keys) {
-    try {
-      await deleteObject(key);
-    } catch {
-      // Orphaned object beats blocking account deletion on an S3 hiccup.
-    }
-  }
+  // Orphaned objects beat blocking account deletion on an S3 hiccup.
+  await deleteObjectsBestEffort(s3Keys);
 
   return new NextResponse(null, { status: 204 });
 }

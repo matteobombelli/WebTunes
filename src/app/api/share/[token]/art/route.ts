@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPresignedGetUrl, PRESIGN_REUSE_SEC } from "@/lib/s3";
 import { resolveShareToken } from "@/lib/shares";
+import { presignedRedirect } from "@/lib/track-media";
 
 // Public, UNAUTHENTICATED cover art behind a share token (full art, not the
 // 64px thumb - this also backs the Open Graph image). 404 when the token is
@@ -15,8 +15,5 @@ export async function GET(
   if (!track || !track.artS3Key) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  const { url } = await getPresignedGetUrl(track.artS3Key);
-  const res = NextResponse.redirect(url, 302);
-  res.headers.set("Cache-Control", `private, max-age=${PRESIGN_REUSE_SEC}`);
-  return res;
+  return presignedRedirect(track.artS3Key);
 }

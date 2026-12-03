@@ -10,7 +10,11 @@ const pool =
   new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 25,
-    // Two pool-wide GUCs:
+    // Three pool-wide GUCs:
+    // - timezone=UTC: timestamp columns are zone-less and Drizzle reads and
+    //   writes them as UTC, so SQL-side now()/defaultNow() must be UTC too. A
+    //   server whose default zone is local time (any non-Docker Postgres)
+    //   otherwise skews every DB-defaulted created_at by its UTC offset.
     // - jit=off: queries whose *estimated* cost crosses Postgres's jit_above_cost
     //   (notably scope=all/search, inflated by the dedup subplan) otherwise spend
     //   ~400ms compiling machine code to speed up a query that runs in single-digit
@@ -23,7 +27,7 @@ const pool =
     //   the index until the LIMIT (POOL_SIZE) is filled; relaxed_order is fine
     //   since we re-score and Gumbel-sample the pool anyway. Only affects HNSW
     //   scans, so it's inert for every non-vector query.
-    options: "-c jit=off -c hnsw.iterative_scan=relaxed_order",
+    options: "-c timezone=UTC -c jit=off -c hnsw.iterative_scan=relaxed_order",
   });
 
 if (process.env.NODE_ENV !== "production") globalForDb.webtunesPool = pool;

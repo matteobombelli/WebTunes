@@ -95,6 +95,9 @@ export function useMobileSwipeAction<T extends HTMLElement>(
       if (
         disabled ||
         event.touches.length !== 1 ||
+        // React bubbles touches out of portals: one that starts in a menu or
+        // dialog opened from this row is not a gesture on the row.
+        !event.currentTarget.contains(event.target as Node) ||
         !window.matchMedia("(max-width: 767px)").matches ||
         (event.target instanceof Element &&
           !!event.target.closest(ignoreSelector))

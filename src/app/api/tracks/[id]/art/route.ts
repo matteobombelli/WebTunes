@@ -2,14 +2,9 @@ import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { tracks } from "@/db/schema";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { imageKindFromUpload, validateImageUpload } from "@/lib/image-upload";
-import {
-  deleteObject,
-  getPresignedGetUrl,
-  PRESIGN_REUSE_SEC,
-  uploadObject,
-} from "@/lib/s3";
+import { deleteObject, uploadObject } from "@/lib/s3";
 import {
   makeThumbnail,
   THUMBNAIL_CONTENT_TYPE,
@@ -17,7 +12,11 @@ import {
 } from "@/lib/thumbnail";
 import { toTrackDTO } from "@/lib/tracks";
 import { isUuid } from "@/lib/validate";
-import { resolveTrackMedia, trackMediaError } from "@/lib/track-media";
+import {
+  presignedRedirect,
+  resolveTrackMedia,
+  trackMediaError,
+} from "@/lib/track-media";
 
 // Stable per-track cover-art URL (mirrors the stream route): the client keys
 // on this URL while the presigned redirect target rotates per request.
@@ -35,14 +34,7 @@ export async function GET(
     req.nextUrl.searchParams.get("v") === "thumb" && media.thumbnailKey
       ? media.thumbnailKey
       : media.key;
-  const { url } = await getPresignedGetUrl(key);
-  // Cached for the presign reuse window so repeat renders skip both the app
-  // hop and the R2 hop. `private` keeps the redirect out of shared caches; the
-  // stable URL is shared by every account in a browser profile, so an account
-  // switch can surface already-fetched cover art for at most that window.
-  const res = NextResponse.redirect(url, 302);
-  res.headers.set("Cache-Control", `private, max-age=${PRESIGN_REUSE_SEC}`);
-  return res;
+  return presignedRedirect(key);
 }
 
 // Upload/replace a track's cover art (owner only). Mirrors the playlist-cover
@@ -54,6 +46,8 @@ export async function POST(
 ) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   if (!isUuid(id)) {

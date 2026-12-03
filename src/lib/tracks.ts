@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { canAccessTrack, friendIdsOf } from "@/lib/friends";
 import type { TrackDetailDTO, TrackDTO, TrackPageDTO } from "@/lib/types";
+import { getDisplayName } from "@/lib/users";
 import { isUuid } from "@/lib/validate";
 
 /**
@@ -191,14 +192,8 @@ export async function getTrackDetail(
   const result = await loadAccessibleTrack(userId, trackId);
   if (result.status !== "ok") return null;
   const { track } = result;
-  let ownerName: string | null = null;
-  if (track.ownerId !== userId) {
-    const [owner] = await db
-      .select({ name: users.name })
-      .from(users)
-      .where(eq(users.id, track.ownerId));
-    ownerName = owner?.name ?? null;
-  }
+  const ownerName =
+    track.ownerId === userId ? null : await getDisplayName(track.ownerId);
   return {
     track: toTrackDTO(track, ownerName),
     lyrics: track.lyrics,

@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "crypto";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -7,6 +6,7 @@ import { passwordResetTokens, users } from "@/db/schema";
 import { getAppBaseUrl } from "@/lib/app-url";
 import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email";
+import { randomToken, sha256Hex } from "@/lib/oauth/crypto";
 import { rateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({ email: z.string().trim().toLowerCase().email() });
@@ -32,8 +32,8 @@ export async function POST(req: NextRequest) {
     .from(users)
     .where(eq(users.email, parsed.data.email));
   if (user) {
-    const token = randomBytes(32).toString("base64url");
-    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const token = randomToken();
+    const tokenHash = sha256Hex(token);
     await db.insert(passwordResetTokens).values({
       tokenHash,
       userId: user.id,

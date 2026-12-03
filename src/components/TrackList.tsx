@@ -62,9 +62,10 @@ const BULK_BAR_BTN =
   "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-40";
 
 // The per-row queue actions: hover-revealed on desktop, but also revealed for
-// keyboard users (focus-visible / any focus inside the row).
+// keyboard users (focus-visible / any focus inside the row). Hidden only where
+// hover exists: a touch tablet at md+ could otherwise never reveal them.
 const ROW_HOVER_BTN =
-  "hidden h-7 w-7 items-center justify-center rounded text-fg-muted hover:bg-surface-3 hover:text-fg md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100";
+  "hidden h-7 w-7 items-center justify-center rounded text-fg-muted hover:bg-surface-3 hover:text-fg md:flex md:[@media(hover:hover)]:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100";
 
 type TrackRowProps = {
   track: TrackDTO;
@@ -416,7 +417,9 @@ export default function TrackList({
           }
         }
       },
-      { rootMargin: "800px" }
+      // The page scrolls inside <main>; with the implicit viewport root the
+      // margin would be clipped by it and rows would only load once on screen.
+      { root: el.closest("main"), rootMargin: "800px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -652,6 +655,7 @@ export default function TrackList({
         bar (reorder mode). */}
     <div className="relative mb-3 h-11">
         <div
+          inert={!selectMode && !reorderMode ? undefined : true}
           className={`absolute inset-0 flex items-center gap-2 transition-opacity duration-150 ${
             !selectMode && !reorderMode
               ? "opacity-100"
@@ -683,6 +687,7 @@ export default function TrackList({
           )}
         </div>
         <div
+          inert={selectMode ? undefined : true}
           className={`absolute inset-0 flex items-center gap-3 overflow-x-auto rounded-md border px-4 transition-opacity duration-150 ${
             selectMode
               ? "border-border bg-surface-2/60 opacity-100"
@@ -778,6 +783,7 @@ export default function TrackList({
           </button>
         </div>
         <div
+          inert={reorderMode ? undefined : true}
           className={`absolute inset-0 flex items-center gap-3 rounded-md border px-4 transition-opacity duration-150 ${
             reorderMode
               ? "border-border bg-surface-2/60 opacity-100"
@@ -853,6 +859,8 @@ export default function TrackList({
             {sortHeader(
               "duration",
               <span
+                role="img"
+                aria-label="Duration"
                 title="Duration"
                 className="inline-flex items-center justify-center align-middle"
               >
@@ -867,6 +875,8 @@ export default function TrackList({
             {sortHeader(
               "plays",
               <span
+                role="img"
+                aria-label="Listen count"
                 title="Listen count"
                 className="inline-flex items-center justify-center align-middle"
               >

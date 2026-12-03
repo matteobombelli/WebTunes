@@ -62,9 +62,10 @@ export default function SuggestedImportsSection({
     const carousel = carouselRef.current;
     if (!carousel) return;
 
+    // Smoothness comes from the element's `scroll-smooth` class, which the
+    // reduced-motion rule can switch off; an explicit `behavior` would not be.
     carousel.scrollBy({
       left: direction * Math.max(carousel.clientWidth * 0.8, 192),
-      behavior: "smooth",
     });
   };
 
@@ -126,7 +127,9 @@ export default function SuggestedImportsSection({
         processing: old.processing + 1,
         blockedReason: null,
       }));
-      router.refresh();
+      // Only an accept changes server-rendered sections (the promoted track
+      // joins the library); a rejected preview was never listed in any of them.
+      if (action === "accept") router.refresh();
     } catch {
       useToastStore
         .getState()

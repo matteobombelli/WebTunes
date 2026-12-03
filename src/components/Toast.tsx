@@ -31,7 +31,7 @@ export default function Toast() {
     <div
       role="status"
       aria-live="polite"
-      className={`${message ? "animate-pop-in" : "animate-pop-out"} fixed bottom-28 left-1/2 z-[80] -translate-x-1/2 rounded-full border border-border bg-surface-2 px-4 py-2 text-sm text-fg shadow-lg md:bottom-24`}
+      className={`${message ? "animate-pop-in" : "animate-pop-out"} pointer-events-none fixed bottom-40 left-1/2 z-[80] -translate-x-1/2 rounded-full border border-border bg-surface-2 px-4 py-2 text-sm text-fg shadow-lg md:bottom-24`}
     >
       {message ?? lastMessage}
     </div>

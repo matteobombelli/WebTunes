@@ -145,6 +145,7 @@ export default function PlaylistRecommendations({
               <button
                 onClick={() => addToPlaylist(track)}
                 disabled={addingId === track.id}
+                aria-label="Add to this playlist"
                 title="Add to this playlist"
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg-muted transition hover:bg-surface-2 hover:text-accent-bright disabled:opacity-50"
               >

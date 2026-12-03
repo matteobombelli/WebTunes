@@ -25,6 +25,8 @@ const MAX_USERS = 100;
 // These accounts may use the app but can't send invites.
 export const INVITE_BLOCKED_EMAILS = DEMO_ACCOUNT_EMAILS;
 
+const INVALID_INVITE = "This invite link is invalid, already used, or expired.";
+
 // Constant key for pg_advisory_xact_lock so concurrent registrations serialize
 // around the user-count cap check (the count+insert would otherwise race).
 const REGISTRATION_LOCK_KEY = 918_273_645;
@@ -119,6 +121,11 @@ type RegisterInvitedResult =
 export async function registerInvitedUser(
   input: RegisterInput & { token: string }
 ): Promise<RegisterInvitedResult> {
+  // The invite is the authorization, so it is checked first: without a valid
+  // link a caller must not learn which emails or usernames are registered (nor
+  // make the server spend a bcrypt hash). The claim below is still the guard.
+  if (!(await getInviteByToken(input.token))) return { error: INVALID_INVITE };
+
   // Friendly pre-checks (invite untouched); the unique indexes are the race
   // guards. Both email and username are unique.
   const [existing] = await db
@@ -159,7 +166,7 @@ export async function registerInvitedUser(
         )
         .returning({ inviterId: invites.inviterId });
       if (!consumed) {
-        return { error: "This invite link is invalid, already used, or expired." };
+        return { error: INVALID_INVITE };
       }
 
       const [user] = await tx
