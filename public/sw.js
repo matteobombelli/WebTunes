@@ -5,7 +5,7 @@
 // import it).
 //
 // Caches:
-//   wt-shell-vN - app shell (static assets + navigation HTML). Versioned;
+//   wt-shell-vN - app shell (static assets + the downloads page HTML). Versioned;
 //                 stale versions are deleted on activate. Bump N only when the
 //                 cached data format or keys change (a read-strategy change
 //                 doesn't warrant wiping the primed offline shell).
@@ -81,6 +81,18 @@ self.addEventListener("activate", (event) => {
           .filter((n) => n.startsWith("wt-shell-") && n !== SHELL_CACHE)
           .map((n) => caches.delete(n))
       );
+      // Earlier versions also cached every other page visited; those copies
+      // are never served now and may hold a previous account's data.
+      const shell = await caches.open(SHELL_CACHE);
+      for (const req of await shell.keys()) {
+        const { pathname } = new URL(req.url);
+        if (
+          pathname !== OFFLINE_FALLBACK &&
+          !pathname.startsWith(`${BASE_PATH}/_next/`)
+        ) {
+          await shell.delete(req);
+        }
+      }
       await self.clients.claim();
     })()
   );
@@ -282,25 +294,26 @@ async function cacheFirst(request) {
   return response;
 }
 
-// Grace period before a slow navigation falls back to cache: one second, after
-// which any cached copy wins.
+// Grace period before a slow navigation gives up on the network and falls back
+// to the downloads page.
 const NAV_TIMEOUT_MS = 1000;
 
 /**
- * Page navigations: network-first with a one-second grace period, so the app
- * stays fresh while a bad connection still feels responsive.
+ * Page navigations. The downloads page is the offline entry point: it renders
+ * entirely from IndexedDB, so its cached copy is served immediately and
+ * revalidated in the background. It is the one route that must open on any
+ * connection, and the only page this cache keeps.
  *
- * The downloads page is the exception: it renders entirely from IndexedDB, so
- * a cached copy is served immediately and revalidated in the background. For
- * every other page a fast network wins; after the grace period (or a hard
- * network error) the cached copy of that same page is served, and if nothing
- * is cached for it we redirect to the downloads page instead of serving its
- * HTML under a foreign URL. Only when even that is missing do we keep waiting
- * on the slow network - a late page beats an instant 503. A timed-out fetch is
- * kept alive (event.waitUntil) so its response still refreshes the cache.
+ * Every other page is live or not at all: a fast network wins; after the grace
+ * period (or a hard network error) we redirect to the downloads page rather
+ * than serve a stale copy whose links, actions and streams would all hang on
+ * the same bad connection. Only when downloads isn't cached do we keep waiting
+ * on the slow network - a late page beats an instant 503. A response whose
+ * headers win the race but whose streamed body stalls is caught by the splash
+ * watchdog in src/app/layout.tsx.
  *
- * After a deploy the stale cached HTML still boots: wt-shell-v2 keeps the
- * previous build's hashed chunks, and the build-id mismatch turns the first
+ * After a deploy the stale cached downloads HTML still boots: wt-shell-v2 keeps
+ * the previous build's hashed chunks, and the build-id mismatch turns the first
  * soft navigation into a hard one (primeOfflineFallback re-primes once per
  * session). A cached shell can carry another account's identity, which is why
  * ServiceWorkerRegistrar confirms the session against /api/account and purges
@@ -311,31 +324,24 @@ async function serveNavigation(event) {
   const url = new URL(request.url);
   const cache = await caches.open(SHELL_CACHE);
 
-  // Start the fetch immediately; successful responses refresh the cache
-  // whether or not this navigation ends up using them. Don't cache redirect
-  // results (e.g. unauthenticated → /login) under the requested URL, or the
-  // fallback would serve the wrong page.
-  const network = fetch(request).then((response) => {
-    if (response.ok && !response.redirected) {
-      cache.put(request, response.clone());
-    }
-    return response;
-  });
-  // Rejection-swallowed copy for the background/late paths, so a fetch that
-  // fails after losing the race can't surface as an unhandled rejection.
-  const networkSafe = network.catch(() => null);
-
-  // The downloads page renders entirely from IndexedDB, so a stale copy is as
-  // useful as a fresh one: serve it immediately and revalidate in the
-  // background. This is the one route that must open on any connection.
   if (url.pathname === OFFLINE_FALLBACK) {
+    // Don't cache redirect results (e.g. unauthenticated → /login) under the
+    // downloads URL, or the offline entry point would serve the wrong page.
+    const network = fetch(request).then((response) => {
+      if (response.ok && !response.redirected) {
+        cache.put(request, response.clone());
+      }
+      return response;
+    });
     const shell = await cache.match(request);
     if (shell) {
-      event.waitUntil(networkSafe);
+      event.waitUntil(network.catch(() => null));
       return shell;
     }
+    return network.catch(offlineResponse);
   }
 
+  const network = fetch(request);
   let timer;
   const grace = new Promise((resolve) => {
     timer = setTimeout(() => resolve("timeout"), NAV_TIMEOUT_MS);
@@ -345,36 +351,19 @@ async function serveNavigation(event) {
 
   if (winner instanceof Response) return winner; // network answered in time
 
-  // Slow ("timeout") or dead ("offline"): serve what we have.
-  const cached = await cache.match(request);
-  if (cached) {
-    // Stale-while-revalidate: keep the slow fetch alive so its cache.put
-    // above still lands and the next visit is fresh.
-    if (winner === "timeout") event.waitUntil(networkSafe);
-    return cached;
-  }
-  // Nothing cached for this URL. Never serve the downloads HTML under another
-  // path (the Next router would hydrate a tree whose URL doesn't match it);
-  // redirect instead so the downloads page runs at its own URL. Loop-safe: the
-  // fallback path itself is excluded and must already be cached.
-  if (
-    url.pathname !== OFFLINE_FALLBACK &&
-    !NO_FALLBACK.test(url.pathname) &&
-    (await cache.match(OFFLINE_FALLBACK))
-  ) {
-    if (winner === "timeout") event.waitUntil(networkSafe);
+  // Slow or dead. Never serve the downloads HTML under another path (the Next
+  // router would hydrate a tree whose URL doesn't match it); redirect so it
+  // runs at its own URL.
+  if (!NO_FALLBACK.test(url.pathname) && (await cache.match(OFFLINE_FALLBACK))) {
     return Response.redirect(
       new URL(OFFLINE_FALLBACK, self.location.origin).href,
       302
     );
   }
+  return network.catch(offlineResponse);
+}
 
-  // Nothing cached. On a timeout, keep waiting - never replace a possible
-  // slow success with an error page.
-  if (winner === "timeout") {
-    const response = await networkSafe;
-    if (response) return response;
-  }
+function offlineResponse() {
   return new Response("Offline - open the Downloads page while online once to enable offline mode.", {
     status: 503,
     headers: { "Content-Type": "text/plain" },

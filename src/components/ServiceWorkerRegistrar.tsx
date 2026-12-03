@@ -72,6 +72,14 @@ export default function ServiceWorkerRegistrar({ userId }: { userId: string }) {
       void useExclusionsStore.getState().init();
     })();
 
+    // Without persistence the browser may evict Cache Storage and IndexedDB -
+    // the offline downloads page and downloaded audio - under storage pressure.
+    // Checking first avoids re-asking a browser that already decided.
+    void navigator.storage
+      ?.persisted()
+      .then((persisted) => persisted || navigator.storage.persist())
+      .catch(() => {});
+
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker
       .register(`${BASE_PATH}/sw.js`, {

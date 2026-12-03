@@ -13,6 +13,7 @@ import {
   SettingsIcon,
 } from "@/components/icons";
 import { NotificationDot } from "@/components/ui/NotificationDot";
+import { fallBackToCachedDownloads } from "@/lib/offline/downloads-nav";
 
 const NAV = [
   { href: "/discover", label: "Discover", Icon: CompassIcon },
@@ -48,6 +49,11 @@ export default function Sidebar({
               key={item.href}
               href={item.href}
               prefetch
+              onClick={
+                item.href === "/downloads"
+                  ? fallBackToCachedDownloads
+                  : undefined
+              }
               data-tour={`nav-${item.href.slice(1)}`}
               className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                 active
