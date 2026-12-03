@@ -6,9 +6,9 @@
 import { artSrc } from "@/lib/api";
 
 // Must match ART_CACHE in public/sw.js.
-const ART_CACHE = "wt-art";
+export const ART_CACHE = "wt-art";
 // Must match ART_RUNTIME_CACHE in public/sw.js.
-const ART_RUNTIME_CACHE = "wt-art-runtime";
+export const ART_RUNTIME_CACHE = "wt-art-runtime";
 
 export async function putArt(trackId: string, blob: Blob) {
   const cache = await caches.open(ART_CACHE);

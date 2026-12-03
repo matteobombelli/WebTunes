@@ -4,11 +4,10 @@ import { useEffect } from "react";
 import { api } from "@/lib/api";
 import { BASE_PATH } from "@/lib/base-path";
 import { log } from "@/lib/log";
+import { SHELL_CACHE } from "@/lib/offline/downloads";
 import { useDownloadsStore } from "@/stores/downloads";
 import { useExclusionsStore } from "@/stores/exclusions";
 
-// Must match SHELL_CACHE in public/sw.js.
-const SHELL_CACHE = "wt-shell-v2";
 // Tracks which account last used this browser profile, so we can purge offline
 // state (caches + IndexedDB are keyed only by track id, with no access check)
 // when a DIFFERENT user signs in on a shared device.

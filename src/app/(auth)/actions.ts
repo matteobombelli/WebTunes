@@ -13,11 +13,14 @@ import { sendVerificationEmail } from "@/lib/verification";
 
 // `notice` carries non-error feedback (e.g. "check your email");
 // `unverifiedEmail` is set when a login was blocked for being unverified, so
-// the form can offer to resend the verification link.
+// the form can offer to resend the verification link. `email` echoes what was
+// typed: React resets an action form after each submit, and a failed sign-in
+// shouldn't make the user retype it.
 export type AuthFormState = {
   error: string | null;
   notice?: string;
   unverifiedEmail?: string;
+  email?: string;
 };
 
 // Only same-app relative paths. Browsers read "//host", "/\host" and paths
@@ -44,10 +47,10 @@ export async function loginAction(
     return { error: null };
   } catch (err) {
     if (err instanceof CredentialsSignin && err.code === "unverified") {
-      return { error: null, unverifiedEmail: email };
+      return { error: null, unverifiedEmail: email, email };
     }
     if (err instanceof AuthError) {
-      return { error: "Invalid email or password" };
+      return { error: "Invalid email or password", email };
     }
     throw err; // NEXT_REDIRECT on success
   }

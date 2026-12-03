@@ -60,7 +60,10 @@ select {
     border-color 0.12s ease,
     box-shadow 0.12s ease,
     opacity 0.12s ease,
-    transform 0.12s ease;
+    transform 0.12s ease,
+    /* Tailwind's scale-* / translate-* utilities set these, not `transform`. */
+    scale 0.12s ease,
+    translate 0.12s ease;
 }
 button:not(:disabled):active {
   transform: scale(0.97);
@@ -256,13 +259,6 @@ button:not(:disabled):active {
 .animate-queue-current-expand {
   animation: queue-current-expand 0.18s ease-out backwards;
 }
-@media (prefers-reduced-motion: reduce) {
-  /* The block below zeroes durations but not delays: without this the row would
-     hold an empty red strip for the length of the (already-collapsed) slide. */
-  .animate-queue-row-collapse {
-    animation-delay: 0.001ms;
-  }
-}
 /* Tailwind's default pulse is 2s; tighten it so spinners feel responsive. */
 .animate-pulse {
   animation-duration: 1.2s;
@@ -301,6 +297,10 @@ button:not(:disabled):active {
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    /* Delays too: a staggered or delayed animation with a `backwards` fill
+       would otherwise hold its first frame (hidden rows, the removed queue
+       row's empty strip) for the full delay before snapping. */
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;

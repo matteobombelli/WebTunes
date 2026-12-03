@@ -150,7 +150,7 @@ export const QueueRow = memo(function QueueRow({
             onClick={onRemove}
             aria-label={`Remove ${track.title} from queue`}
             title="Remove from queue"
-            className="sr-only shrink-0 rounded p-1 text-fg-muted hover:bg-surface-3 hover:text-red-400 md:not-sr-only md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100"
+            className="sr-only shrink-0 rounded p-1 text-fg-muted hover:bg-surface-3 hover:text-red-400 md:not-sr-only md:flex md:[@media(hover:hover)]:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100"
           >
             <XIcon size={14} />
           </button>
@@ -161,7 +161,7 @@ export const QueueRow = memo(function QueueRow({
           data-swipe-ignore
           aria-label={`Reorder ${track.title}`}
           title="Drag to reorder"
-          className="shrink-0 cursor-grab touch-none rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-fg active:cursor-grabbing md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100"
+          className="shrink-0 cursor-grab touch-none rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-fg active:cursor-grabbing md:[@media(hover:hover)]:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100"
         >
           <GripIcon size={16} />
         </button>

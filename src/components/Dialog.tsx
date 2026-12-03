@@ -27,6 +27,9 @@ export default function Dialog({
   fullScreenOnMobile?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // A click only dismisses when the press also started on the backdrop: a
+  // text-selection drag that ends outside the panel dispatches `click` here.
+  const pressedBackdropRef = useRef(false);
   // Stay mounted briefly after close so the exit animation can play.
   const [closing, setClosing] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -36,9 +39,13 @@ export default function Dialog({
   // from previous renders".)
   const [lastChildren, setLastChildren] = useState<React.ReactNode>(null);
   if (open && children !== lastChildren) setLastChildren(children);
+  // What had focus when the dialog opened. Captured here, not in the effect:
+  // an autoFocus field inside the panel takes focus at commit, before effects.
+  const [trigger, setTrigger] = useState<Element | null>(null);
   if (open !== prevOpen) {
     setPrevOpen(open);
-    if (!open) setClosing(true);
+    if (open) setTrigger(document.activeElement);
+    else setClosing(true);
   }
 
   useEffect(() => {
@@ -54,12 +61,13 @@ export default function Dialog({
   // out into the page behind the backdrop).
   useEffect(() => {
     if (!open) return;
-    const previouslyFocused = document.activeElement;
-    panelRef.current?.focus();
+    const panel = panelRef.current;
+    const previouslyFocused = trigger ?? document.activeElement;
+    if (!panel?.contains(document.activeElement)) panel?.focus();
     return () => {
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
-  }, [open]);
+  }, [open, trigger]);
 
   useEffect(() => {
     if (!open) return;
@@ -106,7 +114,18 @@ export default function Dialog({
   return (
     <div
       className={`${open ? "animate-fade-in" : "animate-fade-out"} fixed inset-0 z-[75] flex items-center justify-center bg-black/70 ${fullScreenOnMobile ? "p-0 md:p-4" : "p-4"}`}
-      onClick={open ? onClose : undefined}
+      onMouseDown={(e) => {
+        pressedBackdropRef.current = e.target === e.currentTarget;
+      }}
+      onClick={
+        open
+          ? (e) => {
+              if (pressedBackdropRef.current && e.target === e.currentTarget) {
+                onClose();
+              }
+            }
+          : undefined
+      }
     >
       <div
         ref={panelRef}

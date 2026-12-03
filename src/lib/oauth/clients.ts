@@ -11,6 +11,8 @@ export type OAuthClient = typeof oauthClients.$inferSelect;
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const MAX_NAME = 100;
+// Registration is unauthenticated and these strings are stored, so bound them.
+const MAX_URI = 2000;
 const CIMD_TIMEOUT_MS = 5000;
 const CIMD_MAX_BYTES = 64 * 1024;
 const CIMD_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -43,7 +45,7 @@ function isValidClientUri(raw: string): boolean {
 }
 
 const redirectUrisSchema = z
-  .array(z.string())
+  .array(z.string().max(MAX_URI))
   .min(1)
   .max(10)
   .refine((uris) => uris.every(isValidRedirectUri));
@@ -51,7 +53,7 @@ const redirectUrisSchema = z
 const dcrSchema = z.object({
   redirect_uris: z.unknown(),
   client_name: z.string().trim().max(MAX_NAME).optional(),
-  client_uri: z.string().refine(isValidClientUri).optional(),
+  client_uri: z.string().max(MAX_URI).refine(isValidClientUri).optional(),
 });
 
 type RegistrationError = {

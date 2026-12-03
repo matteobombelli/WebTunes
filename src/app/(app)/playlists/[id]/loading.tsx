@@ -6,7 +6,7 @@ import { Skeleton, TrackRowsSkeleton } from "@/components/ui/Skeleton";
 export default function Loading() {
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end">
+      <div className="mb-6 flex flex-wrap items-end gap-5">
         {/* Matches PlaylistDetail's cover box so the header doesn't jump. */}
         <Skeleton className="h-28 w-28 shrink-0 rounded-lg sm:h-36 sm:w-36" />
         <div className="min-w-0 flex-1">

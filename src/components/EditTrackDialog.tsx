@@ -123,6 +123,7 @@ function EditTrackForm({
         <button
           type="button"
           onClick={() => artInputRef.current?.click()}
+          aria-label="Change album art"
           title="Change album art"
           className="group relative shrink-0"
         >

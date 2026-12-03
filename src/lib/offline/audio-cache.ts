@@ -5,7 +5,7 @@
 import { streamSrc } from "@/lib/api";
 
 // Must match AUDIO_CACHE in public/sw.js.
-const AUDIO_CACHE = "wt-audio";
+export const AUDIO_CACHE = "wt-audio";
 
 const CANONICAL_AUDIO_TYPE: Record<string, string> = {
   "audio/mpeg": "audio/mpeg",

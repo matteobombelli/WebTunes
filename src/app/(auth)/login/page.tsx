@@ -79,6 +79,7 @@ export default function LoginPage({
         required
         placeholder="Email"
         autoComplete="email"
+        defaultValue={state.email}
       />
       <Input
         name="password"
