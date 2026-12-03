@@ -444,6 +444,10 @@ export default function PlayerBar({
   const startSilenceLoop = (onStarted?: () => void) => {
     if ((navigator as unknown as { standalone?: boolean }).standalone !== true)
       return;
+    // macOS Dock web apps are standalone too but are never suspended, and a
+    // playing loop makes WebKit resolve the keyboard's play/pause toggle to
+    // "pause" forever. Macs report no touch points; iPhones and iPads do.
+    if (navigator.maxTouchPoints === 0) return;
     const s = silenceRef.current;
     if (!s) return;
     s.currentTime = 0;
