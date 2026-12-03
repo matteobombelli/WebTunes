@@ -1,4 +1,3 @@
-import { createHash } from "crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { hash } from "bcryptjs";
@@ -10,6 +9,7 @@ import {
   sessions,
   users,
 } from "@/db/schema";
+import { sha256Hex } from "@/lib/oauth/crypto";
 
 const schema = z.object({
   token: z.string().min(1),
@@ -25,9 +25,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const tokenHash = createHash("sha256")
-    .update(parsed.data.token)
-    .digest("hex");
+  const tokenHash = sha256Hex(parsed.data.token);
   const [row] = await db
     .select()
     .from(passwordResetTokens)

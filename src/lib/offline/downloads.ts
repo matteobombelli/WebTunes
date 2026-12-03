@@ -5,8 +5,20 @@
 import { api } from "@/lib/api";
 import { log } from "@/lib/log";
 import type { PlaylistDTO, TrackDTO } from "@/lib/types";
-import { deleteArt, hasArt, putArt } from "./art-cache";
-import { deleteAudio, hasAudio, hasManyAudio, putAudio } from "./audio-cache";
+import {
+  ART_CACHE,
+  ART_RUNTIME_CACHE,
+  deleteArt,
+  hasArt,
+  putArt,
+} from "./art-cache";
+import {
+  AUDIO_CACHE,
+  deleteAudio,
+  hasAudio,
+  hasManyAudio,
+  putAudio,
+} from "./audio-cache";
 import {
   clearAll,
   deleteDownloadedPlaylist,
@@ -18,17 +30,20 @@ import {
   putDownloadedTrack,
   type DownloadedPlaylist,
 } from "./db";
+import { PREFETCH_CACHE } from "./prefetch";
+
+// Must match SHELL_CACHE in public/sw.js.
+export const SHELL_CACHE = "wt-shell-v2";
 
 // Every Cache Storage bucket that may hold the signed-in user's audio/art/app
-// shell. KEEP IN SYNC with public/sw.js (AUDIO_CACHE / ART_CACHE /
-// ART_RUNTIME_CACHE / PREFETCH / SHELL_CACHE) and audio-cache.ts /
-// art-cache.ts.
+// shell: the account-switch purge clears exactly these. Each name must also
+// match its twin in public/sw.js (a static file that cannot import them).
 const OFFLINE_CACHES = [
-  "wt-audio",
-  "wt-art",
-  "wt-art-runtime",
-  "wt-prefetch",
-  "wt-shell-v2",
+  AUDIO_CACHE,
+  ART_CACHE,
+  ART_RUNTIME_CACHE,
+  PREFETCH_CACHE,
+  SHELL_CACHE,
 ];
 
 type PlaylistWithTracks = PlaylistDTO & { tracks: TrackDTO[] };
@@ -128,12 +143,10 @@ export async function downloadPlaylist(
   return { playlist, toDownload };
 }
 
-/** True if any downloaded playlist (other than `except`) contains the track. */
-async function isReferenced(trackId: string, except?: string): Promise<boolean> {
+/** True if any downloaded playlist contains the track. */
+async function isReferenced(trackId: string): Promise<boolean> {
   const playlists = await getDownloadedPlaylists();
-  return playlists.some(
-    (p) => p.id !== except && p.trackIds.includes(trackId)
-  );
+  return playlists.some((p) => p.trackIds.includes(trackId));
 }
 
 /**
@@ -155,10 +168,17 @@ export async function removeTrack(trackId: string): Promise<void> {
 
 /** Drops unpinned, no-longer-referenced former members of a playlist. */
 async function collectRemoved(trackIds: string[], playlistId: string) {
+  // Read the other playlists' membership once, not once per track: removing a
+  // large playlist otherwise re-reads every downloaded playlist for each id.
+  const referenced = new Set(
+    (await getDownloadedPlaylists())
+      .filter((p) => p.id !== playlistId)
+      .flatMap((p) => p.trackIds)
+  );
   for (const trackId of trackIds) {
     const track = await getDownloadedTrack(trackId);
     if (track?.pinned) continue;
-    if (await isReferenced(trackId, playlistId)) continue;
+    if (referenced.has(trackId)) continue;
     await deleteAudio(trackId);
     await deleteArt(trackId);
     await deleteDownloadedTrack(trackId);

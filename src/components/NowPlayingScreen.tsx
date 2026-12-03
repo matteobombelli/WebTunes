@@ -114,7 +114,10 @@ export default function NowPlayingScreen({
   // control are ignored: a seek-slider scrub must not also drag the sheet.
   const swipe = {
     onTouchStart: (e: React.TouchEvent) => {
+      // The second check covers touches bubbling out of portals (the track
+      // menu and its dialogs), which are not gestures on the sheet.
       if ((e.target as HTMLElement).closest("button, input, a")) return;
+      if (!e.currentTarget.contains(e.target as Node)) return;
       startYRef.current = e.touches[0].clientY;
       dragYRef.current = 0;
       setDragging(true);

@@ -1,7 +1,7 @@
-import { createHash, randomBytes } from "crypto";
 import { db } from "@/db";
 import { emailVerificationTokens } from "@/db/schema";
 import { sendEmail } from "@/lib/email";
+import { randomToken, sha256Hex } from "@/lib/oauth/crypto";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -14,8 +14,8 @@ export async function sendVerificationEmail(
   email: string,
   appBaseUrl: string
 ): Promise<void> {
-  const token = randomBytes(32).toString("base64url");
-  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const token = randomToken();
+  const tokenHash = sha256Hex(token);
   await db.insert(emailVerificationTokens).values({
     tokenHash,
     userId,

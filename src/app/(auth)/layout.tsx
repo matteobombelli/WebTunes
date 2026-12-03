@@ -13,7 +13,7 @@ export default async function AuthLayout({
   if (session?.user?.id) redirect("/discover");
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface-0 text-fg">
+    <div className="flex min-h-dvh items-center justify-center bg-surface-0 p-4 text-fg">
       <div className="w-full max-w-sm rounded-xl border border-border-subtle bg-surface-1 p-8 shadow-xl">
         <h1 className="mb-6 text-center font-display text-2xl font-bold tracking-tight">
           <span className="text-accent-bright">Web</span>Tunes

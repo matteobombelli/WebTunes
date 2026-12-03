@@ -41,12 +41,17 @@ export function SegmentedControl<T extends string>({
     if (!container) return;
     const measure = () => {
       const btn = container.querySelectorAll("button")[activeIndex];
-      if (btn) setPill({ left: btn.offsetLeft, width: btn.offsetWidth });
+      // A hidden (display: none) host measures 0: keep the last pill and let
+      // the observer re-measure once the control is shown again.
+      if (btn && btn.offsetWidth > 0) {
+        setPill({ left: btn.offsetLeft, width: btn.offsetWidth });
+      }
     };
     measure();
     setReady(true);
-    window.addEventListener("resize", measure, { passive: true });
-    return () => window.removeEventListener("resize", measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [activeIndex]);
 
   return (

@@ -67,7 +67,8 @@ export default function DownloadButton({
         title={title}
         className={`${MENU_ROW} ${downloaded ? "text-accent-bright" : ""}`}
       >
-        <span>{label}</span>
+        {/* Clicking removes it, so the row must not still read "Download". */}
+        <span>{downloaded ? "Downloaded" : label}</span>
         <DownloadIcon
           size={16}
           className={`shrink-0 ${downloaded ? "text-accent-bright" : "text-fg-muted"}`}

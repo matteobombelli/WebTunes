@@ -236,6 +236,7 @@ export default function PlaylistDetail({
           <>
             <button
               onClick={() => coverInputRef.current?.click()}
+              aria-label="Change cover"
               title="Change cover"
               className="group relative shrink-0"
             >

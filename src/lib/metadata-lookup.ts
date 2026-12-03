@@ -26,7 +26,8 @@ function normalize(s: string): string {
     .trim();
 }
 
-async function downloadImage(url: string): Promise<CoverArt | null> {
+/** Fetch a remote cover (redirects followed), size-capped and byte-sniffed. */
+export async function downloadImage(url: string): Promise<CoverArt | null> {
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": USER_AGENT },

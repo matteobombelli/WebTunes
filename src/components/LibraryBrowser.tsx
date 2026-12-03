@@ -361,7 +361,7 @@ export default function LibraryBrowser({
               <button
                 type="button"
                 onClick={loadMore}
-                className="font-semibold text-accent hover:underline"
+                className="font-semibold text-accent-bright hover:underline"
               >
                 Try again
               </button>
