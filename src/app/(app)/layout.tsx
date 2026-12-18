@@ -63,7 +63,10 @@ export default async function AppLayout({
           userEmail={user.email}
           hasIncomingRequests={hasIncomingRequests}
         />
-        <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+        {/* `overflow-y: auto` alone computes overflow-x to auto, so a track row
+            translated by the mobile swipe gesture would make the whole page
+            pannable sideways. */}
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 max-md:overflow-x-hidden md:p-6">
           {children}
         </main>
       </div>
