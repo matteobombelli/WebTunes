@@ -16,6 +16,7 @@ import { searchTracks } from "@/lib/search";
 import { findPlaylistRecommendations, findSimilarTracks } from "@/lib/similar";
 import { getUserStats, isValidTimeZone } from "@/lib/stats";
 import { getSuggestedImportPool } from "@/lib/suggested-imports";
+import { getTrackDownload } from "@/lib/track-media";
 import {
   getTrackDetail,
   listAccessibleTracksPage,
@@ -84,6 +85,29 @@ export function registerReadTools(server: McpServer, ctx: ToolContext): void {
         track: ctx.track(detail.track),
         lyrics: detail.lyrics,
         lyricsSource: detail.lyricsSource,
+      });
+    }
+  );
+
+  defineTool(
+    server,
+    "get_download_link",
+    {
+      title: "Get download link",
+      description:
+        "A direct link to download one track's audio file, from the user's library or a friend's shared tracks. The link works for one hour without signing in, so give it only to the user. Save the file under the returned filename.",
+      inputSchema: z.object({ trackId: uuid }),
+      annotations: READ,
+    },
+    async ({ trackId }) => {
+      const download = await getTrackDownload(userId, trackId);
+      if (download.status !== "ok") return fail("Track not found");
+      return ok({
+        url: download.url,
+        filename: download.filename,
+        mimeType: download.track.mimeType,
+        fileSize: download.track.fileSize,
+        expiresAt: download.expiresAt.toISOString(),
       });
     }
   );

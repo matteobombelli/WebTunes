@@ -118,6 +118,30 @@ export async function getPresignedGetUrl(
   return { url, expiresAt: new Date(now + expiresInSec * 1000) };
 }
 
+/**
+ * Presigned GET URL that makes the browser save the object as `filename`.
+ * `filename*` carries the exact UTF-8 name; the ASCII one is for clients that
+ * ignore it, such as `curl -J`.
+ */
+export async function getPresignedDownloadUrl(key: string, filename: string) {
+  const ascii = filename.replace(/[^\x20-\x7e]|["\\]/g, "_");
+  // encodeURIComponent leaves these unescaped, but RFC 8187 does not allow them.
+  const encoded = encodeURIComponent(filename).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+  const url = await getSignedUrl(
+    s3,
+    new GetObjectCommand({
+      Bucket: BUCKET,
+      Key: key,
+      ResponseContentDisposition: `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`,
+    }),
+    { expiresIn: PRESIGN_TTL_SEC }
+  );
+  return { url, expiresAt: new Date(Date.now() + PRESIGN_TTL_SEC * 1000) };
+}
+
 let originPromise: Promise<string> | null = null;
 
 /**
