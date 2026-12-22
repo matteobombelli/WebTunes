@@ -74,6 +74,9 @@ minimum.
 - **Streaming**: the browser gets a presigned S3 GET URL (1 h expiry) per track
   and streams directly from S3/MinIO; Range requests make seeking work. The app
   server never proxies audio bytes.
+- **Downloads**: `GET /api/tracks/:id/download` redirects to a presigned URL
+  that saves an own or friend's track as `Artist - Title.ext`. The MCP tool
+  `get_download_link` returns the same link.
 - **Uploads** go through `POST /api/tracks` (multipart) so the server can parse
   tags with `music-metadata` before pushing to S3; lyrics fall back to LRCLIB.
 - **Suggested Imports** batch-map Top-100 (or recent-library) artist/title tags

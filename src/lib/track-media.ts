@@ -4,7 +4,12 @@ import { db } from "@/db";
 import { tracks } from "@/db/schema";
 import { requireUser, unauthorized } from "@/lib/auth-helpers";
 import { canAccessTrack } from "@/lib/friends";
-import { getPresignedGetUrl, PRESIGN_REUSE_SEC } from "@/lib/s3";
+import {
+  getPresignedDownloadUrl,
+  getPresignedGetUrl,
+  PRESIGN_REUSE_SEC,
+} from "@/lib/s3";
+import { loadAccessibleTrack } from "@/lib/tracks";
 import { isUuid } from "@/lib/validate";
 
 type MediaKind = "audio" | "art";
@@ -74,4 +79,22 @@ export async function presignedRedirect(key: string) {
   const res = NextResponse.redirect(url, 302);
   res.headers.set("Cache-Control", `private, max-age=${PRESIGN_REUSE_SEC}`);
   return res;
+}
+
+/**
+ * Presigned link that saves a track as "Artist - Title.ext". Suggested Import
+ * previews are not library tracks yet, so unlike streaming they are refused.
+ */
+export async function getTrackDownload(userId: string, trackId: string) {
+  const result = await loadAccessibleTrack(userId, trackId);
+  if (result.status !== "ok") return result;
+  const { track } = result;
+
+  const name = track.artist ? `${track.artist} - ${track.title}` : track.title;
+  // Remuxed Opus is stored as .mp4, which desktops open as a video.
+  const ext = track.s3Key.split(".").pop()!.replace(/^mp4$/, "m4a");
+  // Characters that Windows or macOS refuse in a filename.
+  const filename = `${name.replace(/[\x00-\x1f\x7f<>:"/\\|?*]/g, "_")}.${ext}`;
+  const { url, expiresAt } = await getPresignedDownloadUrl(track.s3Key, filename);
+  return { status: "ok" as const, track, filename, url, expiresAt };
 }
