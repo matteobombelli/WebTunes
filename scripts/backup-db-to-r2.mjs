@@ -1,14 +1,10 @@
 // Nightly database backup: dumps the Postgres database and uploads it to R2
 // under the backups/ prefix, then prunes to the KEEP newest dumps.
 //   node scripts/backup-db-to-r2.mjs
-// pg_dump runs INSIDE the postgres container via `docker compose exec`, so it
-// always matches the server version and the host needs no postgres client
-// installed - but it does require Docker + the compose project to be up, and
-// must run from the repo root (the systemd unit sets WorkingDirectory; `cwd:
-// root` covers manual runs). DATABASE_URL + S3_* come from the process
-// environment when set, otherwise merged from the .env files (later files win).
-// On prod a
-// systemd timer runs this daily (see deploy/). Restore a dump with:
+// Run it inside the app container, whose pg_dump matches the server version.
+// DATABASE_URL + S3_* come from the process environment when set, otherwise
+// merged from the .env files (later files win). On prod a systemd timer runs
+// this daily (see deploy/). Restore a dump with:
 //   docker compose exec -T postgres pg_restore -U webtunes -d webtunes \
 //     --clean --if-exists < webtunes-<ts>.dump
 import { spawn } from "node:child_process";
@@ -74,8 +70,6 @@ const BUCKET = env.S3_BUCKET;
 const PREFIX = "backups/";
 const KEEP = 7;
 
-// pg_dump runs against the container's local socket as the role/db encoded in
-// DATABASE_URL, so this tracks the configured database without hardcoding names.
 const dbUrl = new URL(env.DATABASE_URL);
 const DB_USER = decodeURIComponent(dbUrl.username);
 const DB_PASSWORD = decodeURIComponent(dbUrl.password);
@@ -88,20 +82,11 @@ const DB_NAME = dbUrl.pathname.slice(1);
 function dumpToFile(outPath) {
   const out = createWriteStream(outPath);
   const proc = spawn(
-    "docker",
-    [
-      "compose", "exec", "-T",
-      // Pass PGPASSWORD by NAME (no value) so the secret rides the child's
-      // environment (/proc/<pid>/environ, owner-only) instead of its argv
-      // (/proc/<pid>/cmdline, world-readable). `docker compose exec -e NAME`
-      // forwards the value from this process's environment into the container.
-      "-e", "PGPASSWORD",
-      "postgres",
-      "pg_dump", "-U", DB_USER, "-Fc", DB_NAME,
-    ],
+    "pg_dump",
+    ["-h", dbUrl.hostname, "-p", dbUrl.port || "5432", "-U", DB_USER, "-Fc", DB_NAME],
     {
-      cwd: root,
       stdio: ["ignore", "pipe", "pipe"],
+      // The environment is owner-only; argv is world-readable.
       env: { ...process.env, PGPASSWORD: DB_PASSWORD },
     }
   );
@@ -145,7 +130,7 @@ async function prune() {
 
 const tmpPath = join(tmpdir(), `webtunes-backup-${process.pid}.dump`);
 try {
-  console.log(`Dumping ${DB_NAME} via docker compose exec pg_dump…`);
+  console.log(`Dumping ${DB_NAME} with pg_dump…`);
   await dumpToFile(tmpPath);
   const { size } = statSync(tmpPath);
   if (size === 0) throw new Error("pg_dump produced an empty file");

@@ -1,11 +1,39 @@
 services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    env_file: .env.local
+    environment:
+      # Overrides .env.local, where the host is localhost for `npm run dev`.
+      DATABASE_URL: postgres://webtunes:${POSTGRES_PASSWORD:-webtunes}@postgres:5432/webtunes
+    ports:
+      # Loopback only - a reverse proxy on the host handles public traffic.
+      - "127.0.0.1:3000:3000"
+    volumes:
+      # yt-dlp updates itself in place, so it has to outlive the container.
+      - ytdlp:/app/bin
+      - models:/app/.transformers-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 2g
+    logging:
+      driver: local
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
   postgres:
     # postgres:16 + the pgvector extension (for "play similar" similarity
     # search); same PG major, so the existing pgdata volume is unchanged.
     image: pgvector/pgvector:pg16
-    # Survive host reboots: without this, a VPS reset leaves the app (systemd)
-    # up but the DB container down, flooding logs with auth ECONNREFUSED.
     restart: unless-stopped
+    mem_limit: 512m
     environment:
       POSTGRES_USER: webtunes
       # Real deployments set POSTGRES_PASSWORD in .env (gitignored) next to
@@ -23,8 +51,10 @@ services:
       timeout: 3s
       retries: 10
 
+  # MinIO is for local development; production uses a hosted S3 bucket.
   minio:
     image: minio/minio
+    profiles: [dev]
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -46,6 +76,7 @@ services:
 
   minio-init:
     image: minio/mc
+    profiles: [dev]
     depends_on:
       minio:
         condition: service_healthy
@@ -58,3 +89,5 @@ services:
 volumes:
   pgdata:
   miniodata:
+  ytdlp:
+  models:

@@ -22,7 +22,8 @@ npx tsc --noEmit
 npx eslint src/
 npx drizzle-kit generate
 npx drizzle-kit migrate
-docker compose up -d
+docker compose up -d postgres minio minio-init  # dev services
+docker compose up -d --build                   # app + Postgres, as in production
 ```
 
 TypeScript and ESLint must remain clean. Production builds must not require internet access.
@@ -115,12 +116,13 @@ Keep routes thin: authenticate, validate, call shared logic, map the response.
 ## Operational constraints
 
 - Secrets belong only in ignored `.env*` files. Never commit credentials.
-- Production runs as `webtunes.service` (user `hs`) from `/home/hs/WebTunes`; inspect app logs with `journalctl -q -u webtunes.service` and database logs with `docker compose logs`.
-- Deployment builds currently replace `.next` in place. Restart the service immediately after a build, then use `pgrep -af next-server` to find stale WebTunes children.
+- Production runs in Docker Compose from `/home/hs/WebTunes`. Read logs with `docker compose logs app` and `docker compose logs postgres`.
+- Deploy with `git pull && docker compose up -d --build`. The old container serves until the new image is built. Run `docker compose run --rm --build app npx drizzle-kit migrate` first if there are new migrations.
+- Compose sets `DATABASE_URL` for the app container; the `localhost` one in `.env.local` is for `npm run dev` and host scripts. `bin/` and `.transformers-cache` are named volumes in the container.
 - PostgreSQL hot-path concurrent indexes are out-of-band in `drizzle/0015_perf_indexes.sql` and `drizzle/0019_audit_indexes_and_share_fk.sql`. Apply them separately and verify with `node scripts/check-perf-indexes.mjs`.
 - Case-insensitive username uniqueness is out-of-band in `drizzle/0020_username_unique.sql`; registration and rename must still pre-check and catch its 23505 race.
 - Production R2 CORS may require an Admin Read & Write token; the normal object-scoped token cannot apply bucket CORS.
-- Daily timers purge expired share links, expired unused invite links and expired MCP/OAuth state, back up Postgres to R2, and self-update yt-dlp (unit definitions in `deploy/`).
+- Daily timers purge expired share links, expired unused invite links and expired MCP/OAuth state, back up Postgres to R2, and self-update yt-dlp (unit definitions in `deploy/`). They run inside the app container with `docker compose exec`.
 
 ## Comments and maintenance
 

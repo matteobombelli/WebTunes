@@ -1,9 +1,12 @@
 # Deploy units
 
+The daily jobs run inside the app container with `docker compose exec`, so the
+Compose stack has to be up. The units assume user `hs` and `/home/hs/WebTunes`.
+
 ## Nightly DB backup → R2
 
-`scripts/backup-db-to-r2.mjs` dumps the Postgres database (via
-`docker compose exec postgres pg_dump -Fc`) and uploads it to the existing R2
+`scripts/backup-db-to-r2.mjs` dumps the Postgres database (with
+`pg_dump -Fc`) and uploads it to the existing R2
 bucket under the `backups/` prefix, then prunes to the **7 newest** dumps. It
 reuses the app's `S3_*` and `DATABASE_URL` env vars (R2 at-rest encryption; no
 extra key to manage).
@@ -116,11 +119,12 @@ journalctl -u webtunes-purge-mcp.service    # logs (rows purged per kind)
 ## Daily yt-dlp self-update (in-site importer)
 
 The in-site importer (`src/lib/import/`) shells out to the yt-dlp standalone
-binary at `bin/yt-dlp` (gitignored; `YT_DLP_PATH` overrides). YouTube breakage
+binary at `bin/yt-dlp` (gitignored; `YT_DLP_PATH` overrides). In Docker, the image
+provides the first copy and the `ytdlp` volume keeps later updates. YouTube breakage
 is yt-dlp's #1 failure mode, so a daily `-U` self-update keeps it current - a
 stale binary just fails an import job with a readable error, never the app.
 
-### Provision (once, as the app user)
+### Provision outside Docker (once, as the app user)
 
 ```sh
 curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \

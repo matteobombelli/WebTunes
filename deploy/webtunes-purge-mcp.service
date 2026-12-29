@@ -7,6 +7,4 @@ Wants=network-online.target
 Type=oneshot
 User=hs
 WorkingDirectory=/home/hs/WebTunes
-# Invoke node directly: a login shell (`sh -lc`) dies sourcing
-# /etc/profile.d/devpkg-helpers.sh, whose dashed function names dash rejects.
-ExecStart=/usr/bin/node scripts/purge-mcp-state.mjs
+ExecStart=/usr/bin/docker compose exec -T app node scripts/purge-mcp-state.mjs

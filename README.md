@@ -15,13 +15,50 @@ Production target: https://webtunes.matteob.dev
 - Lyrics from embedded ID3/Vorbis tags, falling back to the free LRCLIB API
 - zustand for player state, Tailwind for styling
 
+## Run it in Docker
+
+`docker-compose.yml` runs the app and Postgres. The app image includes ffmpeg,
+fpcalc and yt-dlp. You need an S3-compatible bucket that both the server and
+your browser can reach, such as Cloudflare R2.
+
+1. Create the settings file, then set `AUTH_SECRET`, `AUTH_URL` and the `S3_*`
+   values in it. Compose fills in `DATABASE_URL` itself.
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+2. Set a database password:
+
+   ```bash
+   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+   ```
+
+3. Create the tables, then start the app on http://localhost:3000:
+
+   ```bash
+   docker compose run --rm --build app npx drizzle-kit migrate
+   docker compose up -d
+   ```
+
+To update a running copy, run any new migrations as in step 3, then:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+The app is limited to 2 GB of RAM and Postgres to 512 MB. The daily jobs (database
+backup, purges, yt-dlp update) run inside the app container from the systemd
+timers in [`deploy/`](deploy/README.md).
+
 ## Local development
 
 Requires Node.js 22 or newer.
 
 ```bash
-docker compose up -d        # Postgres :5432 + MinIO :9000 (console :9001)
 cp .env.example .env.local  # then set AUTH_SECRET (openssl rand -base64 32)
+docker compose up -d postgres minio minio-init  # :5432, :9000 (console :9001)
 npm install
 npx drizzle-kit migrate
 npm run dev                 # http://localhost:3000
@@ -50,7 +87,7 @@ controls show `Demo accounts are read-only.` instead.
 
 The script is idempotent (safe to re-run): it refreshes the relative upload and
 telemetry dates so the Discover and Stats views remain useful on long-lived
-installations. It needs the database and S3 bucket from `docker compose up -d`
+installations. It needs the database and S3 bucket from the local development setup
 plus internet access to download audio not already present, and reads
 `.env.local` for credentials. The passwords are deliberately short for demos -
 seeding writes the hash directly, bypassing the 8-character registration

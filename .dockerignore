@@ -1,0 +1,11 @@
+.git
+.github
+.claude
+.env*
+.next
+.transformers-cache
+bin
+node_modules
+*.jsonl
+*.log
+*.tsbuildinfo
