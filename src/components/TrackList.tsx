@@ -23,6 +23,7 @@ import {
   TrashIcon,
   XIcon,
 } from "@/components/icons";
+import { useDemoGuard } from "@/components/DemoGuard";
 import EditTrackDialog from "@/components/EditTrackDialog";
 import BulkEditTracksDialog from "@/components/BulkEditTracksDialog";
 import { useMobileSwipeAction } from "@/components/MobileSwipeAction";
@@ -318,6 +319,7 @@ export default function TrackList({
   loadCompleteCollection?: () => Promise<TrackDTO[] | null>;
 }) {
   const router = useRouter();
+  const demoBlocked = useDemoGuard();
   const storePlayQueue = usePlayerStore((s) => s.playQueue);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const current = useCurrentTrack();
@@ -597,6 +599,7 @@ export default function TrackList({
   );
 
   const bulkDelete = async () => {
+    if (demoBlocked()) return;
     const ids = deletableSelectedIds;
     const noun = `${ids.length} song${ids.length === 1 ? "" : "s"}`;
     const ok = await useConfirmStore
@@ -623,7 +626,7 @@ export default function TrackList({
   // positions in a transaction, so concurrent removes would race on the
   // overlapping position updates.
   const bulkRemove = async () => {
-    if (!onRemove) return;
+    if (!onRemove || demoBlocked()) return;
     const targets = view.filter((t) => validSelected.has(t.id));
     if (targets.length === 0) return;
     setBulkBusy(true);
@@ -675,6 +678,7 @@ export default function TrackList({
           {reorderable && (
             <button
               onClick={() => {
+                if (demoBlocked()) return;
                 setSort(null);
                 setReorderMode(true);
                 exitSelectMode();
@@ -736,7 +740,9 @@ export default function TrackList({
             <span className="hidden md:inline">Download</span>
           </button>
           <button
-            onClick={() => setBulkEditing(editableSelectedTracks)}
+            onClick={() => {
+              if (!demoBlocked()) setBulkEditing(editableSelectedTracks);
+            }}
             disabled={bulkBusy || editableSelectedTracks.length === 0}
             aria-label="Edit artist and album"
             title="Edit artist and album"

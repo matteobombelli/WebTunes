@@ -9,6 +9,7 @@ import type {
   FriendRequestDTO,
   FriendSuggestionDTO,
 } from "@/lib/types";
+import { useDemoGuard } from "@/components/DemoGuard";
 import InvitePanel from "@/components/InvitePanel";
 import { XIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
@@ -46,6 +47,7 @@ export default function FriendsPanel({
   canInvite: boolean;
 }) {
   const router = useRouter();
+  const demoBlocked = useDemoGuard();
   const [query, setQuery] = useState("");
   // Search results stamped with the query they belong to, so `results` and
   // `searching` are derived during render (no synchronous setState in the
@@ -98,6 +100,7 @@ export default function FriendsPanel({
   }, [query]);
 
   const sendRequest = async (target: FriendDTO) => {
+    if (demoBlocked()) return;
     setSendingId(target.id);
     setMessage(null);
     try {
@@ -124,6 +127,7 @@ export default function FriendsPanel({
   };
 
   const accept = async (id: string) => {
+    if (demoBlocked()) return;
     setActingId(id);
     try {
       await api(`/friends/requests/${id}`, { method: "PATCH" });
@@ -135,6 +139,7 @@ export default function FriendsPanel({
     }
   };
   const dismiss = async (id: string) => {
+    if (demoBlocked()) return;
     setActingId(id);
     try {
       await api(`/friends/requests/${id}`, { method: "DELETE" });
@@ -146,6 +151,7 @@ export default function FriendsPanel({
     }
   };
   const unfriend = async (friend: FriendDTO) => {
+    if (demoBlocked()) return;
     const ok = await useConfirmStore
       .getState()
       .ask(`Remove ${friend.name} as a friend?`, { confirmLabel: "Remove" });

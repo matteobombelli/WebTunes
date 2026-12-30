@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoGuard } from "@/components/DemoGuard";
 import TrackArt from "@/components/TrackArt";
 import MobileSwipeTrack from "@/components/MobileSwipeAction";
 import { ChevronLeftIcon, XIcon } from "@/components/icons";
@@ -18,6 +19,7 @@ export default function ExcludedSongsList({
 }) {
   const tracks = useExclusionsStore((s) => s.tracks);
   const include = useExclusionsStore((s) => s.include);
+  const demoBlocked = useDemoGuard();
 
   return (
     <div>
@@ -55,7 +57,9 @@ export default function ExcludedSongsList({
                 </p>
               </div>
               <IconButton
-                onClick={() => include(track.id)}
+                onClick={() => {
+                  if (!demoBlocked()) include(track.id);
+                }}
                 aria-label={`Include ${track.title} in Play Similar`}
                 title="Include in Play Similar"
                 className="text-fg-muted"

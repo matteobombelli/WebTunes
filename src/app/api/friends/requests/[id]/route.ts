@@ -2,7 +2,7 @@ import { and, eq, or } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { friendships } from "@/db/schema";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { isUuid } from "@/lib/validate";
 
 type Params = RouteContext<"/api/friends/requests/[id]">;
@@ -11,6 +11,8 @@ type Params = RouteContext<"/api/friends/requests/[id]">;
 export async function PATCH(_req: NextRequest, { params }: Params) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   if (!isUuid(id)) {
@@ -37,6 +39,8 @@ export async function PATCH(_req: NextRequest, { params }: Params) {
 export async function DELETE(_req: NextRequest, { params }: Params) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   if (!isUuid(id)) {

@@ -35,8 +35,9 @@ export function unauthorized() {
 
 /**
  * The 403 every demo-guarded route returns, or null when the user may proceed.
- * Demo credentials are public, so uploads, imports and account deletion are
- * refused server-side (see lib/demo-accounts.ts).
+ * Demo credentials are public, so anything that changes the shared library,
+ * playlists, friends or account is refused server-side (see
+ * lib/demo-accounts.ts).
  */
 export function demoReadOnly(user: SessionUser) {
   if (!isDemoAccount(user.email)) return null;

@@ -24,6 +24,8 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const parsed = patchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

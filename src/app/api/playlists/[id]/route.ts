@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import {
   deleteOwnedPlaylist,
   getEditablePlaylist,
@@ -37,6 +37,8 @@ const patchSchema = z
 export async function PATCH(req: NextRequest, { params }: Params) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   const parsed = patchSchema.safeParse(await req.json().catch(() => null));
@@ -73,6 +75,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 export async function DELETE(_req: NextRequest, { params }: Params) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   const result = await deleteOwnedPlaylist(id, user.id);

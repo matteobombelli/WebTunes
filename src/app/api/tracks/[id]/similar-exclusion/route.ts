@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isForeignKeyViolation } from "@/db";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { addExclusion, removeExclusion } from "@/lib/exclusions";
 import { loadAccessibleTrack } from "@/lib/tracks";
 import { isUuid } from "@/lib/validate";
@@ -16,6 +16,8 @@ export async function POST(
 ) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   const access = await loadAccessibleTrack(user.id, id);
@@ -42,6 +44,8 @@ export async function DELETE(
 ) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   if (!isUuid(id)) {

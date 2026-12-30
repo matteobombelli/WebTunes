@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import type { PlaylistDTO } from "@/lib/types";
+import { useDemoGuard } from "@/components/DemoGuard";
 import Dialog from "@/components/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
 export default function CreatePlaylistButton() {
   const router = useRouter();
+  const demoBlocked = useDemoGuard();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,13 @@ export default function CreatePlaylistButton() {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>New playlist</Button>
+      <Button
+        onClick={() => {
+          if (!demoBlocked()) setOpen(true);
+        }}
+      >
+        New playlist
+      </Button>
       <Dialog title="New playlist" open={open} onClose={close}>
         <form onSubmit={create} className="flex flex-col gap-4">
           <Input

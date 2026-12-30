@@ -23,6 +23,7 @@ import {
   TrashIcon,
 } from "@/components/icons";
 import CoverImage from "@/components/CoverImage";
+import { useDemoGuard } from "@/components/DemoGuard";
 import DownloadButton from "@/components/DownloadButton";
 import EditTrackDialog from "@/components/EditTrackDialog";
 import {
@@ -92,6 +93,7 @@ export function AddToPlaylistMenu({
   const [playlists, setPlaylists] = useState<PlaylistDTO[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const demoBlocked = useDemoGuard();
   const {
     open,
     mounted,
@@ -112,6 +114,7 @@ export function AddToPlaylistMenu({
       close();
       return;
     }
+    if (demoBlocked()) return;
     show();
     setMessage(null);
     // Refetch on every open (showing any cached list meanwhile): the player
@@ -282,6 +285,7 @@ function TrackActions({
   onClose,
 }: TrackActionsProps) {
   const excluded = useIsExcluded(track.id);
+  const demoBlocked = useDemoGuard();
   return (
     <div className="flex flex-col gap-2 text-sm">
       {track.artist && !track.isSuggested && (
@@ -338,10 +342,11 @@ function TrackActions({
           <DownloadButton track={track} label="Download" />
           <button
             onClick={() => {
+              onClose();
+              if (demoBlocked()) return;
               const s = useExclusionsStore.getState();
               if (excluded) s.include(track.id);
               else s.exclude(track);
-              onClose();
             }}
             className={MENU_ROW}
           >
@@ -366,7 +371,7 @@ function TrackActions({
           {!track.ownerName && (
             <button
               onClick={() => {
-                onEdit(track);
+                if (!demoBlocked()) onEdit(track);
                 onClose();
               }}
               aria-label="Edit track"
@@ -379,7 +384,7 @@ function TrackActions({
           {(onRemove || (canDelete && !track.ownerName)) && (
             <button
               onClick={() => {
-                onDelete(track);
+                if (!demoBlocked()) onDelete(track);
                 onClose();
               }}
               className="flex items-center justify-between rounded-md bg-surface-2/40 px-3 py-2.5 text-left text-red-400 hover:bg-red-500/10"

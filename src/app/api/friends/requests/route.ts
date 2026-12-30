@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db, isUniqueViolation } from "@/db";
 import { friendships, users } from "@/db/schema";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { pendingRequestsFor } from "@/lib/friends";
 
 export async function GET() {
@@ -17,6 +17,8 @@ const requestSchema = z.object({ userId: z.string().uuid() });
 export async function POST(req: NextRequest) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const parsed = requestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

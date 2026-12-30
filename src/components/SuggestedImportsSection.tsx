@@ -13,7 +13,10 @@ import TrackArt from "@/components/TrackArt";
 import MobileSwipeTrack from "@/components/MobileSwipeAction";
 import { sectionHeadingClass } from "@/components/DiscoverSection";
 import { api } from "@/lib/api";
-import { DEMO_READ_ONLY_MESSAGE } from "@/lib/demo-accounts";
+import {
+  DEMO_NO_PREVIEW_MESSAGE,
+  DEMO_READ_ONLY_MESSAGE,
+} from "@/lib/demo-accounts";
 import type {
   SuggestedImportPoolDTO,
   TrackDTO,
@@ -218,15 +221,20 @@ export default function SuggestedImportsSection({
                 className="w-40 shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-surface-1 sm:w-48"
                 contentClassName="h-full"
                 surfaceClassName="bg-surface-1"
+                disabled={readOnly}
               >
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() =>
+                  onClick={() => {
+                    if (readOnly) {
+                      useToastStore.getState().show(DEMO_NO_PREVIEW_MESSAGE);
+                      return;
+                    }
                     usePlayerStore
                       .getState()
-                      .playQueue([item.track], 0, { noAutoSimilar: true })
-                  }
+                      .playQueue([item.track], 0, { noAutoSimilar: true });
+                  }}
                   className={`group relative block aspect-square w-full overflow-hidden bg-surface-2 ${
                     current?.id === item.track.id ? "ring-2 ring-inset ring-accent" : ""
                   }`}

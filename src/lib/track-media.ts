@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { tracks } from "@/db/schema";
 import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { isDemoAccount } from "@/lib/demo-accounts";
 import { canAccessTrack } from "@/lib/friends";
 import {
   getPresignedDownloadUrl,
@@ -43,8 +44,12 @@ export async function resolveTrackMedia(
   if (!user) return { ok: false, error: "unauthorized" };
   if (!track) return { ok: false, error: "not_found" };
 
+  // Demo credentials are public, so a demo preview would be a public stream of
+  // a commercial song. The cards and their art still show.
   const canPreview =
-    track.suggestedImportId !== null && track.ownerId === user.id;
+    track.suggestedImportId !== null &&
+    track.ownerId === user.id &&
+    !(kind === "audio" && isDemoAccount(user.email));
   if (!canPreview && !(await canAccessTrack(user.id, track))) {
     return { ok: false, error: "forbidden" };
   }

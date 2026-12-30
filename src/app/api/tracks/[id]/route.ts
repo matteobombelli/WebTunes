@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { deleteObjectsBestEffort } from "@/lib/s3";
 import {
   deleteOwnedTrack,
@@ -32,6 +32,8 @@ function ownedTrackError(status: Exclude<OwnedTrackResult["status"], "ok">) {
 export async function PATCH(req: NextRequest, { params }: Params) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   const parsed = trackMetadataPatchSchema.safeParse(await req.json().catch(() => null));
@@ -67,6 +69,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
 export async function DELETE(_req: NextRequest, { params }: Params) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   const result = await deleteOwnedTrack(user.id, id);

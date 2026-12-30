@@ -225,6 +225,7 @@ export default function MobileSwipeTrack({
   className = "",
   contentClassName = "",
   surfaceClassName = "bg-surface-0",
+  disabled = false,
 }: {
   track: TrackDTO;
   children: React.ReactNode;
@@ -232,11 +233,12 @@ export default function MobileSwipeTrack({
   className?: string;
   contentClassName?: string;
   surfaceClassName?: string;
+  disabled?: boolean;
 }) {
   const playNext = useCallback(() => {
     usePlayerStore.getState().playNext([track]);
   }, [track]);
-  const swipe = useMobileSwipeAction<HTMLDivElement>(playNext);
+  const swipe = useMobileSwipeAction<HTMLDivElement>(playNext, { disabled });
   const Root = as;
 
   return (

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { isUniqueViolation } from "@/db";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { areFriends } from "@/lib/friends";
 import {
   addCollaborator,
@@ -33,6 +33,8 @@ const addSchema = z.object({ userId: z.string().uuid() });
 export async function POST(req: NextRequest, { params }: Params) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   const playlist = await getOwnPlaylist(id, user.id);
@@ -77,6 +79,8 @@ export async function POST(req: NextRequest, { params }: Params) {
 export async function DELETE(req: NextRequest, { params }: Params) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id } = await params;
   const userId = req.nextUrl.searchParams.get("userId") ?? "";

@@ -1,8 +1,10 @@
 import { requirePageUser } from "@/lib/auth-helpers";
+import { isDemoAccount } from "@/lib/demo-accounts";
 import { pendingRequestsFor } from "@/lib/friends";
 import { storageOrigin } from "@/lib/s3";
 import { getUserSettings } from "@/lib/users";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { DemoProvider } from "@/components/DemoGuard";
 import ImportProgressBar from "@/components/ImportProgressBar";
 import { MobileNav, MobileTopBar } from "@/components/MobileNav";
 import PlayerBar from "@/components/PlayerBar";
@@ -43,6 +45,7 @@ export default async function AppLayout({
   );
 
   return (
+    <DemoProvider isDemo={isDemoAccount(user.email)}>
     <div className="flex h-dvh flex-col">
       {/* Saves DNS+TLS on the first art/audio request of the document. Two
           links because browsers pool connections by credentials mode: the SW's
@@ -87,5 +90,6 @@ export default async function AppLayout({
       />
       <TutorialTour initialSeen={tutorialSeen} />
     </div>
+    </DemoProvider>
   );
 }

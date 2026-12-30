@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { tracks } from "@/db/schema";
 import { getAppBaseUrl } from "@/lib/app-url";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { canAccessTrack } from "@/lib/friends";
 import {
   createOrGetShare,
@@ -97,6 +97,8 @@ export async function DELETE(
 ) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
   const { id } = await params;
   if (!(await requireOwnedTrack(id, user.id))) return notFound();
   await deleteShare(id);

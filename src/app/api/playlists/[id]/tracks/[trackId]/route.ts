@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { removePlaylistTracks } from "@/lib/playlists";
 
 export async function DELETE(
@@ -8,6 +8,8 @@ export async function DELETE(
 ) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { id, trackId } = await params;
   // Removing a non-member (or a non-UUID id) is a no-op 204.

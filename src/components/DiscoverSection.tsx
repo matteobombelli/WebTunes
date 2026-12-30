@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CheckIcon, PlayIcon, PlusIcon, ShuffleIcon, XIcon } from "@/components/icons";
+import { useDemoGuard } from "@/components/DemoGuard";
 import TrackArt from "@/components/TrackArt";
 import MobileSwipeTrack from "@/components/MobileSwipeAction";
 import { Button } from "@/components/ui/Button";
@@ -63,6 +64,7 @@ export default function DiscoverSection({
   emptyHint?: string;
 }) {
   const current = useCurrentTrack();
+  const demoBlocked = useDemoGuard();
   const [saveState, setSaveState] = useState<SaveState>("idle");
   // A Retry after a failed add must not create another empty playlist.
   const savedPlaylistIdRef = useRef<string | null>(null);
@@ -114,7 +116,7 @@ export default function DiscoverSection({
   };
 
   const save = async () => {
-    if (saveState === "saving") return;
+    if (saveState === "saving" || demoBlocked()) return;
     setSaveState("saving");
     try {
       if (!savedPlaylistIdRef.current) {

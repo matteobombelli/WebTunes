@@ -10,6 +10,7 @@ import { usePlayerStore } from "@/stores/player";
 import { useToastStore } from "@/stores/toast";
 import AddTracksDialog from "@/components/AddTracksDialog";
 import CollaboratorsDialog from "@/components/CollaboratorsDialog";
+import { useDemoGuard } from "@/components/DemoGuard";
 import { PlaylistDownloadButton } from "@/components/DownloadButton";
 import PlaylistCover from "@/components/PlaylistCover";
 import PlaylistRecommendations from "@/components/PlaylistRecommendations";
@@ -51,6 +52,7 @@ export default function PlaylistDetail({
   collaborators: FriendDTO[];
 }) {
   const router = useRouter();
+  const demoBlocked = useDemoGuard();
   const playQueue = usePlayerStore((s) => s.playQueue);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState(false);
@@ -94,6 +96,7 @@ export default function PlaylistDetail({
 
   // Optimistic toggle; reverted if the save fails.
   const togglePrivate = async () => {
+    if (demoBlocked()) return;
     const next = !isPrivate;
     setIsPrivate(next);
     try {
@@ -132,6 +135,7 @@ export default function PlaylistDetail({
   };
 
   const deletePlaylist = async () => {
+    if (demoBlocked()) return;
     const ok = await useConfirmStore
       .getState()
       .ask(`Delete playlist “${playlist.name}”?`, { confirmLabel: "Delete" });
@@ -147,6 +151,7 @@ export default function PlaylistDetail({
   };
 
   const leavePlaylist = async () => {
+    if (demoBlocked()) return;
     const ok = await useConfirmStore
       .getState()
       .ask(`Stop collaborating on “${playlist.name}”?`, { confirmLabel: "Leave" });
@@ -176,7 +181,7 @@ export default function PlaylistDetail({
   );
 
   const duplicate = async () => {
-    if (copying) return;
+    if (copying || demoBlocked()) return;
     setCopying(true);
     setError(null);
     try {
@@ -235,7 +240,9 @@ export default function PlaylistDetail({
         {canEdit ? (
           <>
             <button
-              onClick={() => coverInputRef.current?.click()}
+              onClick={() => {
+                if (!demoBlocked()) coverInputRef.current?.click();
+              }}
               aria-label="Change cover"
               title="Change cover"
               className="group relative shrink-0"
@@ -315,7 +322,9 @@ export default function PlaylistDetail({
             <button
               type="button"
               title="Rename"
-              onClick={() => setRenaming(true)}
+              onClick={() => {
+                if (!demoBlocked()) setRenaming(true);
+              }}
               className="group/name flex min-w-0 max-w-full items-center gap-2 text-left hover:text-accent-bright"
             >
               <h1 className="truncate font-display text-3xl font-bold tracking-tight">
@@ -375,7 +384,9 @@ export default function PlaylistDetail({
                 iconOnlyOnMobile
                 aria-label="Add songs"
                 title="Add songs"
-                onClick={() => setAdding(true)}
+                onClick={() => {
+                  if (!demoBlocked()) setAdding(true);
+                }}
               >
                 <PlusIcon className={actionIconClass} />
                 <span className="hidden sm:inline">Add songs</span>
@@ -440,7 +451,9 @@ export default function PlaylistDetail({
               )}
               {isOwner && (
                 <button
-                  onClick={() => setManagingCollab(true)}
+                  onClick={() => {
+                    if (!demoBlocked()) setManagingCollab(true);
+                  }}
                   aria-label="Manage collaborators"
                   className={`${quietMobileActionClass} text-fg-muted hover:bg-surface-2 hover:text-fg sm:hover:bg-transparent`}
                   title="Manage collaborators"

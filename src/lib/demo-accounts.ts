@@ -6,6 +6,7 @@ export const DEMO_ACCOUNT_EMAILS = new Set([
 ]);
 
 export const DEMO_READ_ONLY_MESSAGE = "Demo accounts are read-only.";
+export const DEMO_NO_PREVIEW_MESSAGE = "Previews are off in the demo.";
 
 export function isDemoAccount(email: string): boolean {
   return DEMO_ACCOUNT_EMAILS.has(email.trim().toLowerCase());

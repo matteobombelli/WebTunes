@@ -2,7 +2,7 @@ import { and, eq, inArray, or } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { friendships, playlistCollaborators, playlists } from "@/db/schema";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { isUuid } from "@/lib/validate";
 
 /** Unfriend: removes an accepted friendship in either direction. */
@@ -12,6 +12,8 @@ export async function DELETE(
 ) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
 
   const { userId } = await params;
   if (!isUuid(userId)) {
