@@ -1,28 +1,58 @@
 # WebTunes
 
-A self-hosted, web-based music app. Each user has a personal library stored in S3,
-playable in the browser, organized into playlists, and automatically shared with
-friends. Search covers title, artist, album, and lyrics.
+A self-hosted music streaming app with direct Cloudflare R2 streaming and offline playback. It uses 512-dimensional [CLAP](https://arxiv.org/abs/2211.06687) audio embeddings to recommend tracks and playlists from your own library.
 
-Production target: https://webtunes.matteob.dev
+I built it on my own and use it as my daily music player. It's one full-stack Next.js app in TypeScript, with PostgreSQL for data and S3-compatible storage for audio files.
 
-## Stack
+[Open the app](https://webtunes.matteob.dev) · [How it works](https://matteob.dev/blog/webtunes)
 
-- Next.js (App Router, TypeScript); `src/lib/base-path.ts` can put the app under a subpath
-- PostgreSQL via Drizzle ORM (full-text search with a generated tsvector + GIN index)
-- Auth.js (NextAuth v5) credentials login with database sessions
-- S3-compatible object storage (MinIO in dev, Cloudflare R2 in prod), presigned URLs for streaming
-- Lyrics from embedded ID3/Vorbis tags, falling back to the free LRCLIB API
-- zustand for player state, Tailwind for styling
+![A playlist in WebTunes](docs/playlist.webp)
+
+To look around, log in with a demo account. The two are already friends, and they can't upload, import, or invite.
+
+| Email | Password |
+|---|---|
+| demo1@demo.demo | Demo1 |
+| demo2@demo.demo | Demo2 |
+
+## Features
+
+- **Streaming:** audio goes straight from storage to the browser with presigned URLs, so it never passes through the app server.
+- **Offline playback:** an installable PWA. Downloaded tracks and playlists play without a connection.
+- **Imports:** upload files, or paste a YouTube, Spotify, or Apple Music link. Playlists can have up to 500 tracks. Duplicates are skipped, and metadata, lyrics, and covers are filled in automatically.
+- **Recommendations:** similar tracks, a recommended feed, and suggested imports of music you don't have yet.
+- **Search:** title, artist, album, and lyrics.
+- **Sharing:** friends can browse each other's libraries and edit shared playlists. Tracks can be private. Share links last 7 days and don't need an account.
+- **MCP server:** 29 tools that let AI assistants like Claude search, build playlists, and import music. Every change can be undone for 30 days.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, Zustand, service worker |
+| Backend | Node.js, REST API, Auth.js, OAuth 2.1, Model Context Protocol (MCP), Zod |
+| Database | PostgreSQL 16, pgvector, Drizzle ORM, SQL migrations |
+| Storage | Cloudflare R2 or any S3-compatible bucket, AWS SDK, MinIO for development |
+| Machine learning | CLAP embeddings with Transformers.js and ONNX Runtime, spherical k-means clustering |
+| Audio | ffmpeg, yt-dlp, Chromaprint |
+| Deployment | Docker, Docker Compose, systemd timers |
+
+## How it works
+
+- **Vector search:** embeddings are stored in PostgreSQL with pgvector and an HNSW index, so there's no separate vector database.
+- **Recommended feed:** your most played tracks are grouped with spherical k-means, and recommendations are picked from each cluster. Averaging them into one vector would mix different tastes together.
+- **Text search:** a generated `tsvector` column with a GIN index, weighted by title and artist, then album, then lyrics.
+- **Uploads:** files go through the server so it can read their tags. Lyrics fall back to [LRCLIB](https://lrclib.net). Opus is remuxed to MP4, because iOS Safari can't play Opus in Ogg.
+- **Imports:** yt-dlp downloads run one at a time, because parallel ones get rate limited by YouTube.
+- **Suggested imports:** tags are matched to MusicBrainz through ListenBrainz, and 20 playable suggestions are kept ready per user.
+- **Access:** accepting a friend request shares both libraries, except private tracks. One function, `canAccessTrack`, holds that rule for every route.
+- **MCP:** `/api/mcp` has its own OAuth 2.1 server, with separate read and write scopes. It can't delete tracks or playlists, because that can't be undone.
 
 ## Run it in Docker
 
-`docker-compose.yml` runs the app and Postgres. The app image includes ffmpeg,
-fpcalc and yt-dlp. You need an S3-compatible bucket that both the server and
-your browser can reach, such as Cloudflare R2.
+You need an S3-compatible bucket that both the server and your browser can reach, such as Cloudflare R2. The app image includes ffmpeg, fpcalc, and yt-dlp.
 
-1. Create the settings file, then set `AUTH_SECRET`, `AUTH_URL` and the `S3_*`
-   values in it. Compose fills in `DATABASE_URL` itself.
+1. Create the settings file, then set `AUTH_SECRET`, `AUTH_URL`, and the `S3_*` values in it. Compose sets `DATABASE_URL` itself.
 
    ```bash
    cp .env.example .env.local
@@ -41,113 +71,54 @@ your browser can reach, such as Cloudflare R2.
    docker compose up -d
    ```
 
-To update a running copy, run any new migrations as in step 3, then:
+To update, pull, run any new migrations as in step 3, then start it again:
 
 ```bash
 git pull
 docker compose up -d --build
 ```
 
-The app is limited to 2 GB of RAM and Postgres to 512 MB. The daily jobs (database
-backup, purges, yt-dlp update) run inside the app container from the systemd
-timers in [`deploy/`](deploy/README.md).
+The app is limited to 2 GB of RAM and PostgreSQL to 512 MB. Backups and other daily jobs run from the systemd timers in [`deploy/`](deploy/README.md).
 
 ## Local development
 
-Requires Node.js 22 or newer.
+Requires Node.js 22 or newer. Docker runs PostgreSQL and MinIO, and the values in `.env.example` match them.
 
 ```bash
 cp .env.example .env.local  # then set AUTH_SECRET (openssl rand -base64 32)
-docker compose up -d postgres minio minio-init  # :5432, :9000 (console :9001)
+docker compose up -d postgres minio minio-init
 npm install
 npx drizzle-kit migrate
 npm run dev                 # http://localhost:3000
 ```
 
-
-## Demo accounts
-
-`node scripts/seed-demo.mjs` seeds two pre-friended demo accounts, each with
-10 royalty-free tracks (music by Kevin MacLeod, incompetech.com, CC BY 4.0;
-album names are demo groupings). The seed also adds artwork and thumbnails,
-loudness data, album-clustered Play Similar embeddings, a rolling year of
-qualified listening telemetry, friend-listen counts, playable Suggested Import
-cards, active share links, sample radio exclusions, and
-public/private/collaborative playlists. Each account has one private track so
-the sharing/privacy features can be demonstrated.
-
-| Name  | Email           | Password |
-|-------|-----------------|----------|
-| Demo1 | demo1@demo.demo | Demo1    |
-| Demo2 | demo2@demo.demo | Demo2    |
-
-The published showcase accounts cannot upload or import music, run importer
-searches, create invites, or delete themselves. Their Library add-music
-controls show `Demo accounts are read-only.` instead.
-
-The script is idempotent (safe to re-run): it refreshes the relative upload and
-telemetry dates so the Discover and Stats views remain useful on long-lived
-installations. It needs the database and S3 bucket from the local development setup
-plus internet access to download audio not already present, and reads
-`.env.local` for credentials. The passwords are deliberately short for demos -
-seeding writes the hash directly, bypassing the 8-character registration
-minimum.
-
-## Commands
-
-| Command | What |
+| Command | What it does |
 |---|---|
-| `npm run dev` | dev server |
-| `npm run build && npm start` | production build / serve |
-| `npx eslint src/` | lint |
-| `npx drizzle-kit generate` | create migration from schema changes |
-| `npx drizzle-kit migrate` | apply migrations |
+| `npm run build && npm start` | Production build |
+| `npx tsc --noEmit` | Type check |
+| `npx eslint src/` | Lint |
+| `npx drizzle-kit generate` | Create a migration from schema changes |
+| `npx drizzle-kit migrate` | Apply migrations |
 
-## Architecture notes
+Optional keys in `.env.local` turn on more: `LISTENBRAINZ_TOKEN` for suggested imports, `ACOUSTID_API_KEY` to recognize untagged tracks, and `RESEND_API_KEY` to send email.
 
-- **API routes** under `src/app/api/` are plain JSON (REST-ish) so a future
-  mobile client can reuse them. Session cookie doubles as a bearer-able token
-  (database sessions).
-- **Streaming**: the browser gets a presigned S3 GET URL (1 h expiry) per track
-  and streams directly from S3/MinIO; Range requests make seeking work. The app
-  server never proxies audio bytes.
-- **Downloads**: `GET /api/tracks/:id/download` redirects to a presigned URL
-  that saves an own or friend's track as `Artist - Title.ext`. The MCP tool
-  `get_download_link` returns the same link.
-- **Uploads** go through `POST /api/tracks` (multipart) so the server can parse
-  tags with `music-metadata` before pushing to S3; lyrics fall back to LRCLIB.
-- **Suggested Imports** batch-map Top-100 (or recent-library) artist/title tags
-  to MusicBrainz IDs through ListenBrainz, discover a balanced candidate set,
-  and keep 20 private, playable imports staged per user. Slow AcoustID audio
-  fingerprinting is only a bounded fallback for missing tags or mapping misses.
-  Accept promotes a track into the library; reject deletes its objects and
-  starts a 90-day cooldown. Suggested and manual downloads share one
-  advisory-locked yt-dlp lane, with manual imports prioritized.
-- **Sharing**: an accepted friendship grants mutual read access to whole
-  libraries (`lib/friends.ts: canAccessTrack` is the single access check used by
-  track, stream, playlist-add, and search routes).
-- **basePath**: single source of truth in `src/lib/base-path.ts` (imported by
-  `next.config.ts` and the client fetch wrapper `lib/api.ts`).
-- **MCP**: `/api/mcp` is a Model Context Protocol server, so assistants such
-  as Claude can search, build playlists, read stats, import and triage
-  suggestions for a signed-in user. It authenticates with a built-in OAuth 2.1
-  server (`src/lib/oauth/`). Connect by adding the URL
-  `https://webtunes.matteob.dev/api/mcp` as a custom connector (Claude) or
-  with `claude mcp add --transport http webtunes <url>` (Claude Code), then log
-  in and approve. Every change made through MCP is recorded and can be undone
-  for 30 days, from the `undo_action` tool or from Settings, which also lists
-  and disconnects connected apps.
-- **Auth gotcha**: credentials provider + database sessions requires the
-  `jwt.encode` override in `lib/auth.ts`; do not set `session.strategy`
-  explicitly (see comment there).
+## Layout
 
-## Environment
+| Path | What it holds |
+|---|---|
+| `src/app` | Pages, and the JSON API under `src/app/api` |
+| `src/lib` | Server logic: access rules, search, recommendations, imports, OAuth, and MCP |
+| `src/components`, `src/stores` | UI and player state |
+| `src/db`, `drizzle` | Database schema and migrations |
+| `public/sw.js` | Service worker for offline playback |
+| `scripts`, `deploy` | Maintenance scripts and systemd units |
 
-See `.env.example`. Dev values work out of the box with docker-compose.
-Production values (real S3 bucket, prod `AUTH_URL`) belong in `.env.production`,
-which is gitignored on purpose: it holds credentials.
+## Connect an AI assistant
 
-Suggested Imports requires `LISTENBRAINZ_TOKEN`; the refill worker resolves only
-the user's current seed set in batches, so there is no full-library identity
-backfill to run. `scripts/recognize-missing-metadata.mjs` remains a targeted
-backfill for tracks actually missing artist, album, or art.
+Add `https://webtunes.matteob.dev/api/mcp` as a custom connector in Claude, or run this for Claude Code, then log in and approve:
+
+```bash
+claude mcp add --transport http webtunes https://webtunes.matteob.dev/api/mcp
+```
+
+Settings lists connected apps and their changes, and can disconnect them.
