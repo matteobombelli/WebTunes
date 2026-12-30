@@ -57,7 +57,7 @@ Keep routes thin: authenticate, validate, call shared logic, map the response.
 - Auth.js credentials plus database sessions requires the `jwt.encode` override in `lib/auth.ts`. Do not set `session.strategy`; Auth.js asserts.
 - Registration is invite-only. Both web and mobile registration call `registerInvitedUser`, whose transaction locks the user-count cap, atomically consumes one invite, creates the user, and auto-friends the inviter.
 - Invite tokens are plaintext, single-use, seven-day capability links. Demo accounts cannot create them.
-- The shared demo-account guard also blocks uploads, imports/search, and account deletion. The UI may show showcase controls, but actions must display `Demo accounts are read-only.` without opening.
+- The shared demo-account guard also blocks uploads, imports/search, keeping or rejecting Suggested Imports, and account deletion. The UI may show showcase controls, but actions must display `Demo accounts are read-only.` without opening.
 - Public track shares are absolute seven-day capabilities. Anyone who can access a track may mint one; the token overrides later privacy/friendship changes until expiry.
 - Share tokens remain plaintext so active links can be re-displayed. `createOrGetShare` is atomic and does not extend an active link.
 - `/share/[token]` and its stream/art routes are public and exempt from the page auth gate.

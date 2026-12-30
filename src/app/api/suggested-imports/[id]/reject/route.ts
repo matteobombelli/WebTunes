@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser, unauthorized } from "@/lib/auth-helpers";
+import { demoReadOnly, requireUser, unauthorized } from "@/lib/auth-helpers";
 import { deleteObjectsBestEffort } from "@/lib/s3";
 import {
   rejectSuggestedImport,
@@ -13,6 +13,9 @@ export async function POST(
 ) {
   const user = await requireUser();
   if (!user) return unauthorized();
+  const denied = demoReadOnly(user);
+  if (denied) return denied;
+
   const { id } = await params;
   if (!isUuid(id)) {
     return NextResponse.json({ error: "Suggestion not found" }, { status: 404 });

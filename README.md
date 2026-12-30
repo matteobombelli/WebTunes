@@ -122,3 +122,7 @@ claude mcp add --transport http webtunes https://webtunes.matteob.dev/api/mcp
 ```
 
 Settings lists connected apps and their changes, and can disconnect them.
+
+## Licence
+
+[MIT](LICENSE).

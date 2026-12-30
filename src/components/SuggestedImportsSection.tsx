@@ -13,6 +13,7 @@ import TrackArt from "@/components/TrackArt";
 import MobileSwipeTrack from "@/components/MobileSwipeAction";
 import { sectionHeadingClass } from "@/components/DiscoverSection";
 import { api } from "@/lib/api";
+import { DEMO_READ_ONLY_MESSAGE } from "@/lib/demo-accounts";
 import type {
   SuggestedImportPoolDTO,
   TrackDTO,
@@ -22,8 +23,10 @@ import { useToastStore } from "@/stores/toast";
 
 export default function SuggestedImportsSection({
   initialPool,
+  readOnly = false,
 }: {
   initialPool: SuggestedImportPoolDTO;
+  readOnly?: boolean;
 }) {
   const [pool, setPool] = useState(initialPool);
   const [busy, setBusy] = useState<Set<string>>(new Set());
@@ -105,6 +108,10 @@ export default function SuggestedImportsSection({
   }, [pool.blockedReason, pool.items.length, pool.processing, pool.target]);
 
   const mutate = async (id: string, action: "accept" | "reject") => {
+    if (readOnly) {
+      useToastStore.getState().show(DEMO_READ_ONLY_MESSAGE);
+      return;
+    }
     if (busy.has(id)) return;
     const item = pool.items.find((candidate) => candidate.id === id);
     if (!item) return;

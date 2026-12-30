@@ -34,6 +34,7 @@ export default function DiscoverBrowser({
   suggestions,
   ownFriendListens,
   canInvite,
+  readOnly,
   suggestedImports,
 }: {
   sections: Sections;
@@ -42,6 +43,7 @@ export default function DiscoverBrowser({
   suggestions: FriendSuggestionDTO[];
   ownFriendListens: number;
   canInvite: boolean;
+  readOnly: boolean;
   suggestedImports: SuggestedImportPoolDTO;
 }) {
   const [tab, setTab] = useState<"discover" | "friends" | "stats">("discover");
@@ -89,7 +91,7 @@ export default function DiscoverBrowser({
       {tab === "discover" && (
         <div className="flex flex-col gap-4 sm:gap-5">
           <DiscoverSection title="Random" radioSeeds={sections.random} />
-          <SuggestedImportsSection initialPool={suggestedImports} />
+          <SuggestedImportsSection initialPool={suggestedImports} readOnly={readOnly} />
           <DiscoverSection
             title="Recommended"
             tracks={sections.recommended}

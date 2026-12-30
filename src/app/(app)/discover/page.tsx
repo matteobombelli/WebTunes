@@ -1,4 +1,5 @@
 import { requirePageUser } from "@/lib/auth-helpers";
+import { isDemoAccount } from "@/lib/demo-accounts";
 import {
   listFriendsTop,
   listNewTracks,
@@ -64,6 +65,7 @@ export default async function DiscoverPage() {
         suggestions={suggestions}
         ownFriendListens={ownFriendListens}
         canInvite={!INVITE_BLOCKED_EMAILS.has(user.email)}
+        readOnly={isDemoAccount(user.email)}
         suggestedImports={suggestedImports}
       />
     </div>
